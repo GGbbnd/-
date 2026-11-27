@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>把车接进 TF · 嵌吧！兄弟</title>
+  <link rel="stylesheet" href="../../assets/site.css?v=20261116a" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="请回首页用 ⌘K 搜索">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>嵌入式知识</h4>
+      <nav>
+        <a href="../../embedded/index.html">总览</a>
+      </nav>
+      <h4>模块应用</h4>
+      <nav>
+        <a href="../../embedded/apps/index.html">模块应用总览</a>
+        <a href="../../embedded/apps/ros.html">ROS 基础知识</a>
+        <a href="../../embedded/apps/ros-nav.html" class="branch">导航包</a>
+        <a href="../../embedded/apps/ros-nav-tf.html" class="branch branch2 active">把车接进 TF</a>
+        <a href="../../embedded/apps/ros-nav-map.html" class="branch branch2">建图与地图文件</a>
+        <a href="../../embedded/apps/ros-nav-run.html" class="branch branch2">拉起导航与排错</a>
+        <a href="../../embedded/apps/ros-nav-sim.html" class="branch branch2">用虚拟车学习</a>
+        <a href="../../embedded/apps/ros-nav-control.html" class="branch branch2">规划与运控</a>
+        <a href="../../embedded/apps/ros-nav-arch.html" class="branch branch2">小车本体架构</a>
+        <a href="../../embedded/apps/qt.html">Qt</a>
+        <a href="../../embedded/apps/av.html">音视频知识</a>
+        <a href="../../embedded/apps/yolo.html">YOLO 相关</a>
+      </nav>
+      <h4>驱动</h4>
+      <nav>
+        <a href="../../embedded/drivers/index.html">驱动总览</a>
+        <a href="../../embedded/drivers/wifi.html">WiFi 驱动</a>
+        <a href="../../embedded/drivers/bluetooth.html">蓝牙驱动</a>
+        <a href="../../embedded/drivers/camera.html" class="branch">摄像头驱动</a>
+        <a href="../../embedded/drivers/camera-dts.html" class="branch branch2">把 Sensor 写进设备树</a>
+        <a href="../../embedded/drivers/camera-sensor.html" class="branch branch2">Sensor 子设备驱动</a>
+        <a href="../../embedded/drivers/camera-run.html" class="branch branch2">拉起出图与排错</a>
+        <a href="../../embedded/drivers/imu.html">IMU 驱动</a>
+        <a href="../../embedded/drivers/display.html">屏幕驱动</a>
+      </nav>
+      <h4>ISP</h4>
+      <nav>
+        <a href="../../embedded/isp/index.html">ISP 总览</a>
+        <a href="../../embedded/isp/calibration.html">基础标定</a>
+        <a href="../../embedded/isp/pipeline.html">流程</a>
+        <a href="../../embedded/isp/algorithms.html">内部转换算法</a>
+      </nav>
+      <h4>电机控制</h4>
+      <nav>
+        <a href="../../embedded/motor/index.html">电机控制</a>
+      </nav>
+      <h4>分类</h4>
+      <nav>
+        <a href="../../index.html">嵌吧！兄弟首页</a>
+        <a href="../../embedded/index.html">嵌入式知识</a>
+        <a href="../../projects/index.html">项目</a>
+        <a href="../../mechanics/index.html">机械</a>
+        <a href="../../models/index.html">AI模型</a>
+      </nav>
+    </aside>
+    <main class="content content-map">
+      <div class="page-head">
+        <span class="badge">Nav2 入门 1 / 3</span>
+        <h1>把车接进 TF</h1>
+        <p>入门的第一步不是发目标，而是先让坐标变换通。Nav2 不知道车体、激光和地图各自在哪，后面的规划、定位全部会失败。</p>
+      </div>
+      <p>入门路径：<a href="ros-nav.html">总览</a> → <span class="path-now">把车接进 TF</span> → <a href="ros-nav-map.html">建图与地图文件</a> → <a href="ros-nav-run.html">拉起导航与排错</a></p>
+
+      <div class="learn-box">
+        <div class="learn-title">先定调</div>
+        <p>下面用例子机器人 <code>demo_robot</code> 说明 URDF（<span class="ipa" lang="en-fonipa">/ˌjuː ɑː diː ˈef/</span>）和 TF（<span class="ipa" lang="en-fonipa">/ˌtiː ˈef/</span>）怎么接。文件名、连杆名都以例子为准，请换成你车上的真实名字。本页不涉及某块板子上的私有包。</p>
+      </div>
+
+      <div class="term-box" id="vocab">
+        <div class="learn-title">本页术语 · 读音与意思</div>
+        <p class="ipa-note">音标用国际音标（IPA <span class="ipa" lang="en-fonipa">/ˌaɪ piː ˈeɪ/</span>）。能当单词读的就按单词标，例如 SLAM、Humble；缩写若是逐字母读，就按字母标，例如 URDF、AMCL。下面按英语里常见读法标注，方便对照着念。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>术语</th><th>音标</th><th>意思</th></tr>
+            </thead>
+            <tbody>
+            <tr><td><code>TF</code> / <code>tf2</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌtiː ˈef/；tf2 /ˌtiː ef ˈtuː/</span></td><td>坐标变换（transform）。各坐标系之间怎么换算。</td></tr>
+            <tr><td><code>URDF</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌjuː ɑː diː ˈef/</span></td><td>Unified Robot Description Format，统一机器人描述格式，用 XML 写连杆和关节。</td></tr>
+            <tr><td><code>link</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/lɪŋk/</span></td><td>连杆。机器人上的一个刚体零件或坐标系。</td></tr>
+            <tr><td><code>joint</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/dʒɔɪnt/</span></td><td>关节。连接两个 link，可以是固定的或可转动的。</td></tr>
+            <tr><td><code>frame</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/freɪm/</span></td><td>坐标系。消息里的 <code>frame_id</code> 必须能在 TF 树里找到。</td></tr>
+            <tr><td><code>transform</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈtrænsfɔːm/</span></td><td>变换（这里作名词）。描述一个坐标系相对另一个怎么平移、旋转。</td></tr>
+            <tr><td><code>odometry</code> / <code>odom</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ɒˈdɒmɪtri/；/ˈəʊdɒm/</span></td><td>里程计。相对运动估计，时间一长会漂。</td></tr>
+            <tr><td><code>base_link</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/beɪs lɪŋk/</span></td><td>车体坐标系，Nav2 参数里常写成 <code>robot_base_frame</code>。</td></tr>
+            <tr><td><code>base_footprint</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/beɪs ˈfʊtprɪnt/</span></td><td>贴地的车体投影坐标系。有的车用它代替或垫在 <code>base_link</code> 下面。</td></tr>
+            <tr><td><code>laser</code> / <code>scan</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈleɪzə/；/skæn/</span></td><td>激光及其扫描话题。常见话题名是 <code>/scan</code>。</td></tr>
+            <tr><td><code>publisher</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈpʌblɪʃə/</span></td><td>发布者。谁负责把某一段 TF 或话题发出去。</td></tr>
+            <tr><td><code>robot_state_publisher</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈrəʊbɒt steɪt ˈpʌblɪʃə/</span></td><td>读 URDF（和关节状态），把连杆关系发布成 TF。</td></tr>
+            <tr><td><code>AMCL</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌeɪ em siː ˈel/</span></td><td>Adaptive Monte Carlo Localization，已知地图时常用的定位。</td></tr>
+            <tr><td><code>SLAM</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/slæm/</span></td><td>Simultaneous Localization and Mapping，同时定位与建图。建图时由它发 <code>map → odom</code>。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <h2 id="why">为什么先做 TF</h2>
+      <p>TF（<code>tf2</code> <span class="ipa" lang="en-fonipa">/ˌtiː ef ˈtuː/</span>，坐标变换）是各坐标系之间的变换。导航里最常见的一条链是：</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">入门必须通的坐标链</span></div>
+        <pre><code>map
+  └─ odom              ← 由定位（AMCL 或 SLAM）发布
+      └─ base_link     ← 由里程计或底盘发布
+          └─ laser_link ← 由 URDF 里的固定关节描述，robot_state_publisher 发布</code></pre>
+      </div>
+      <p><code>map</code> 是地图世界，不会漂。<code>odom</code> 是里程计世界，会慢慢漂，所以需要定位把 <code>map → odom</code> 补上。<code>base_link</code> 是车体，激光、相机都应该能从它走到。三条里断一截，Nav2 就会报 TF 超时，动作也发不出去。</p>
+
+      <h2 id="who">谁负责发布哪一段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>变换</th><th>通常由谁发布</th><th>入门时怎么理解</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>map → odom</code></td><td>AMCL，或正在建图的 SLAM</td><td>告诉导航：里程计世界现在相对地图偏了多少。</td></tr>
+            <tr><td><code>odom → base_link</code></td><td>轮式里程计、仿真，或融合节点</td><td>告诉导航：车相对里程计原点走了多远、转了多少。</td></tr>
+            <tr><td><code>base_link → laser_link</code></td><td><code>robot_state_publisher</code>（读 URDF）</td><td>激光装在车的哪个位置。一般是固定关节，不会动。</td></tr>
+            <tr><td>关节状态 <code>/joint_states</code></td><td>驱动或 <code>joint_state_publisher</code></td><td>若 URDF 里有可动关节，要有人发布当前角度，<code>robot_state_publisher</code> 才能算出 TF。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout tip"><span class="label">同一段不要两个人发</span>
+        <p>每段变换只能有一个发布者。例如 SLAM 已经在发 <code>map → odom</code>，就不要再开 AMCL 抢同一段，否则树会打架，定位看起来会乱跳。</p>
+      </div>
+
+      <h2 id="urdf">URDF 在这里做什么</h2>
+      <p>URDF（<code>Unified Robot Description Format</code> <span class="ipa" lang="en-fonipa">/ˈjuːnɪfaɪd ˈrəʊbɒt dɪˈskrɪpʃən ˈfɔːmæt/</span>）是描述机器人结构的 XML：有哪些连杆（<code>link</code> <span class="ipa" lang="en-fonipa">/lɪŋk/</span>）、关节（<code>joint</code> <span class="ipa" lang="en-fonipa">/dʒɔɪnt/</span>）怎么连、传感器装在哪。Nav2 不直接读这个文件，它读的是 TF；URDF 是用来让 <code>robot_state_publisher</code> 把固定结构和关节角变成 TF。</p>
+      <p>入门先保证：有一个 <code>base_link</code>（或你在参数里写明的车体坐标系），以及激光所在的 <code>link</code>，两者用固定关节连上。名字必须和后续 Nav2 参数、激光消息的 <code>frame_id</code>（<span class="ipa" lang="en-fonipa">/freɪm aɪ ˈdiː/</span>，坐标系名）完全一致，包括大小写。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">例子 · 最小 URDF 片段</span></div>
+        <pre><code>&lt;!-- 这不是你车上的真实文件，只用来看结构 --&gt;
+&lt;robot name="demo_robot"&gt;
+
+  &lt;!-- 车体坐标系，Nav2 参数里常写成 robot_base_frame --&gt;
+  &lt;link name="base_link"/&gt;
+
+  &lt;!-- 激光相对车体的安装位置：这里示意在前方 10cm、高 15cm --&gt;
+  &lt;joint name="laser_joint" type="fixed"&gt;
+    &lt;parent link="base_link"/&gt;
+    &lt;child link="laser_link"/&gt;
+    &lt;origin xyz="0.10 0 0.15" rpy="0 0 0"/&gt;
+  &lt;/joint&gt;
+
+  &lt;!-- 激光自己的坐标系，必须和激光消息里的 frame_id 一致 --&gt;
+  &lt;link name="laser_link"/&gt;
+
+&lt;/robot&gt;</code></pre>
+      </div>
+      <p>真车的 URDF 通常还有轮子、外壳尺寸、惯性。入门先把坐标系名字和激光安装位置写对，比先堆一堆外观网格更重要。有的车会加一个贴地的 <code>base_footprint</code>（<span class="ipa" lang="en-fonipa">/beɪs ˈfʊtprɪnt/</span>，车体在地面上的投影坐标系），再在它上面接 <code>base_link</code>；若你用了这个名字，参数里的 <code>robot_base_frame</code> 要跟着改，不要混用。</p>
+
+      <h2 id="pub">把 URDF 发成 TF</h2>
+      <p><code>robot_state_publisher</code> 需要参数 <code>robot_description</code>（整份 URDF 文本）。可动关节还要订阅 <code>/joint_states</code>。只有固定关节的最小例子，有时仍会用 <code>joint_state_publisher</code> 发一个空的关节状态，让流程完整。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">终端用法（例子）</span></div>
+        <pre><code><span class="comment"># 让当前终端认识 Humble</span>
+source /opt/ros/humble/setup.bash
+
+<span class="comment"># 把例子 URDF 交给 robot_state_publisher，它会发布 base_link → laser_link</span>
+<span class="comment"># 路径请换成你的真实文件</span>
+ros2 run robot_state_publisher robot_state_publisher --ros-args \
+  -p robot_description:="$(cat /path/to/demo_robot.urdf)"
+
+<span class="comment"># 检查激光相对车体的变换是否存在、数值是否像安装位置</span>
+ros2 run tf2_ros tf2_echo base_link laser_link</code></pre>
+      </div>
+      <p>里程计那一段（<code>odom → base_link</code>）一般不是 URDF 发的，而是底盘驱动、仿真器或 <code>robot_localization</code> 这类融合节点在发。入门时先确认：这个话题或 TF 已经在跳，时间戳是活的。</p>
+
+      <h2 id="check">怎么确认已经接对</h2>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">入门检查</span></div>
+        <pre><code><span class="comment"># 里程计到车体：车一动，这里的平移和偏航应该跟着变</span>
+ros2 run tf2_ros tf2_echo odom base_link
+
+<span class="comment"># 建图或定位启动之后，再查地图到里程计</span>
+ros2 run tf2_ros tf2_echo map odom
+
+<span class="comment"># 激光消息里的 frame_id，必须能在 TF 树里找到同名坐标系</span>
+ros2 topic echo --once /scan</code></pre>
+      </div>
+      <div class="callout note"><span class="label">常见卡点</span>
+        <p>名字写错最常见：URDF 里叫 <code>laser_link</code>，扫描消息却写 <code>lidar</code>，或参数里还写 <code>base_footprint</code>。其次是 <code>use_sim_time</code> 有的节点是真、有的是假，时钟对不齐，TF 就会超时。再就是两个人发同一段变换。入门阶段把这三件事排除掉，再进入建图。</p>
+      </div>
+
+      <p><a href="ros-nav.html">← 导航包总览</a> · <a href="ros-nav-map.html">下一步：建图与地图文件 →</a></p>
+      <p class="site-foot">嵌吧！兄弟 · 嵌入式知识 · 项目 · 机械 · AI 模型 · 命令请按 BSP/SDK 核对</p>
+    </main>
+
+  </div>
+</body>
+</html>

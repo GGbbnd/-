@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>优化与排错 · 训练师交付 · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>人物离开 · 看懂交付</h4>
+      <nav>
+                <a href="index.html">先看懂全貌</a>
+        <a href="files.html">交付文件全表</a>
+        <a href="board-push.html">板端推送与参数</a>
+        <a href="models.html">三种模型文件</a>
+        <a href="train-params.html">训练参数</a>
+        <a href="operators.html">算子是什么</a>
+        <a href="code.html">代码在干什么</a>
+        <a href="tests.html">测试图与结果</a>
+        <a href="deploy-web.html">怎么上板出网页</a>
+        <a href="train-debug.html" class="active">优化与排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 人物离开</a>
+        <a href="../../../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../../../topics/training.html">专题 · 模型训练</a>
+        <a href="../../../topics/operators.html">专题 · 算子</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>优化与排错</h1>
+        <p>按交付文档整理的排查表：先对齐预处理，再谈数据和量化。</p>
+      </div>
+
+<div class="learn-box"><div class="learn-title">优化顺序（先别急着量化）</div><p>先保证电脑和板子<strong>同图分数接近</strong>；再补数据重训；最后才试 INT8。本包未声称 INT8 已验证——交付 RKNN 是非量化实验版。</p></div>
+
+<h2>常见现象 → 先查什么</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>现象</th><th>先查</th><th>下一步</th></tr></thead>
+<tbody>
+<tr><td>转 ONNX 失败</td><td>版本 / opset / 输入形状 / 导出日志</td><td>保留原模型，换受支持结构再导出</td></tr>
+<tr><td>ONNX 行、RKNN 挂</td><td>SDK 版本、芯片名、算子属性</td><td>对照支持表与编译器 PDF，盯第一个失败节点</td></tr>
+<tr><td>RKNN 生成了但加载失败</td><td>Toolkit / 运行库 / 驱动是否一套；内存</td><td>看返回码；别覆盖系统库</td></tr>
+<tr><td>板上框飘、分数怪</td><td>RGB/BGR、归一化、NCHW/NHWC、letterbox</td><td>同一张图逐步对比 PT→ONNX→RKNN</td></tr>
+<tr><td>桌面被认成人</td><td>阈值、负样本、标注</td><td>可先调高 conf 做实验，同时统计漏检；最终靠补数据</td></tr>
+<tr><td>人走了还显示有人</td><td>是否持续误检背景</td><td>光加等待秒数消灭不了持续误检</td></tr>
+<tr><td>断流却显示无人</td><td>心跳 / stale_timeout</td><td>应显示 unknown</td></tr>
+<tr><td>画面卡</td><td>采集、旋转、推理、JPEG、传输各自耗时</td><td>用测量定位，别猜一定是 NPU</td></tr>
+</tbody></table></div>
+
+<div class="callout note"><span class="label">继续训练时</span><p>用交付的 <code>01_继续训练.py</code>，自己准备 data.yaml；10 轮只是演示。按人/摄像头/日期划分训练验证测试，避免同视频相邻帧漏到两边。</p></div>
+
+      <div class="footer-nav">
+        <a href="../index.html"><span class="dir">上级</span>人物离开检测</a>
+        <a href="index.html"><span class="dir">目录</span>先看懂全貌</a>
+      </div>
+      <p class="site-foot">知识库目的：让你看懂交付物与端侧链路 · 学习验证用，非正式安全产品</p>
+    </main>
+  </div>
+</body>
+</html>

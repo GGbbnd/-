@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>测试图与结果 · 训练师交付 · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>人物离开 · 看懂交付</h4>
+      <nav>
+                <a href="index.html">先看懂全貌</a>
+        <a href="files.html">交付文件全表</a>
+        <a href="board-push.html">板端推送与参数</a>
+        <a href="models.html">三种模型文件</a>
+        <a href="train-params.html">训练参数</a>
+        <a href="operators.html">算子是什么</a>
+        <a href="code.html">代码在干什么</a>
+        <a href="tests.html" class="active">测试图与结果</a>
+        <a href="deploy-web.html">怎么上板出网页</a>
+        <a href="train-debug.html">优化与排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 人物离开</a>
+        <a href="../../../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../../../topics/training.html">专题 · 模型训练</a>
+        <a href="../../../topics/operators.html">专题 · 算子</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>测试图与结果</h1>
+        <p>直接展示交付的两张测试图，并对照电脑端参考 JSON 里的框和分数。</p>
+      </div>
+
+<div class="learn-box"><div class="learn-title">测试资料是干什么的</div><p>两张公开 COCO128 图 + 当时用 <code>best.pt</code> 跑出来的参考框。用来检查「导出/推理流程通不通」，<strong>不是</strong>独立泛化验收——这些图可能和预训练数据重叠。</p></div>
+
+<h2>推理设置（参考 JSON 里写明的）</h2>
+<div class="kpi-row">
+  <div class="kpi"><div class="kpi-n">416</div><div class="kpi-l">imgsz</div></div>
+  <div class="kpi"><div class="kpi-n">0.25</div><div class="kpi-l">conf 阈值</div></div>
+  <div class="kpi"><div class="kpi-n">0.45</div><div class="kpi-l">NMS IoU</div></div>
+  <div class="kpi"><div class="kpi-n">GPU</div><div class="kpi-l">NVIDIA GPU</div></div>
+</div>
+
+<h2>图片 + 电脑端参考框</h2>
+
+<div class="figure">
+  <img src="assets/000000000061.jpg" alt="000000000061.jpg" />
+  <div class="fig-cap">
+    <strong>000000000061.jpg</strong> · 原图像素 640×488 · 检出 3 框
+  </div>
+</div>
+<div class="table-wrap"><table>
+<thead><tr><th>类别</th><th>置信度</th><th>框 xyxy（原图像素）</th></tr></thead>
+<tbody><tr><td>person</td><td>0.582</td><td><code>[266.0, 194.4, 312.4, 270.3]</code></td></tr><tr><td>person</td><td>0.342</td><td><code>[28.7, 281.4, 50.2, 313.7]</code></td></tr><tr><td>person</td><td>0.276</td><td><code>[380.1, 206.7, 432.7, 291.1]</code></td></tr></tbody></table></div>
+
+
+<div class="figure">
+  <img src="assets/000000000110.jpg" alt="000000000110.jpg" />
+  <div class="fig-cap">
+    <strong>000000000110.jpg</strong> · 原图像素 640×480 · 检出 15 框
+  </div>
+</div>
+<div class="table-wrap"><table>
+<thead><tr><th>类别</th><th>置信度</th><th>框 xyxy（原图像素）</th></tr></thead>
+<tbody><tr><td>person</td><td>0.862</td><td><code>[349.4, 109.8, 639.2, 477.1]</code></td></tr><tr><td>person</td><td>0.818</td><td><code>[338.6, 0.1, 407.8, 93.1]</code></td></tr><tr><td>person</td><td>0.807</td><td><code>[256.5, 0.9, 379.6, 145.5]</code></td></tr><tr><td>person</td><td>0.781</td><td><code>[18.5, 131.5, 249.8, 413.9]</code></td></tr><tr><td>person</td><td>0.699</td><td><code>[12.3, 2.8, 107.5, 166.6]</code></td></tr></tbody></table></div>
+<p class='muted'>共 15 个框，上表只列置信度最高的 5 个。</p>
+
+
+<div class="callout tip"><span class="label">坐标怎么读</span><p><code>xyxy_pixels</code> = [左上 x, 左上 y, 右下 x, 右下 y]，单位是<strong>原图像素</strong>，不是 416 输入坐标。板端跑的时候还要记得去掉 letterbox 补边再映射回去。</p></div>
+
+<details class="fold"><summary>展开完整 电脑端参考结果.json</summary>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">电脑端参考结果.json</span></div><pre>{
+  &quot;model&quot;: &quot;best.pt&quot;,
+  &quot;imgsz&quot;: 416,
+  &quot;confidence_threshold&quot;: 0.25,
+  &quot;nms_iou&quot;: 0.45,
+  &quot;device&quot;: &quot;NVIDIA GPU&quot;,
+  &quot;results&quot;: [
+    {
+      &quot;image&quot;: &quot;000000000061.jpg&quot;,
+      &quot;image_size_hw&quot;: [
+        488,
+        640
+      ],
+      &quot;predictions&quot;: [
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.582331,
+          &quot;xyxy_pixels&quot;: [
+            266.02,
+            194.39,
+            312.37,
+            270.34
+          ]
+        },
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.341538,
+          &quot;xyxy_pixels&quot;: [
+            28.7,
+            281.38,
+            50.17,
+            313.73
+          ]
+        },
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.275942,
+          &quot;xyxy_pixels&quot;: [
+            380.06,
+            206.71,
+            432.66,
+            291.06
+          ]
+        }
+      ]
+    },
+    {
+      &quot;image&quot;: &quot;000000000110.jpg&quot;,
+      &quot;image_size_hw&quot;: [
+        480,
+        640
+      ],
+      &quot;predictions&quot;: [
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.861986,
+          &quot;xyxy_pixels&quot;: [
+            349.45,
+            109.83,
+            639.23,
+            477.07
+          ]
+        },
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.817532,
+          &quot;xyxy_pixels&quot;: [
+            338.56,
+            0.13,
+            407.79,
+            93.1
+          ]
+        },
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.806603,
+          &quot;xyxy_pixels&quot;: [
+            256.47,
+            0.93,
+            379.58,
+            145.5
+          ]
+        },
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.780557,
+          &quot;xyxy_pixels&quot;: [
+            18.5,
+            131.47,
+            249.85,
+            413.85
+          ]
+        },
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.698904,
+          &quot;xyxy_pixels&quot;: [
+            12.33,
+            2.82,
+            107.54,
+            166.63
+          ]
+        },
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.472481,
+          &quot;xyxy_pixels&quot;: [
+            204.78,
+            2.3,
+            253.19,
+            90.24
+          ]
+        },
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.469952,
+          &quot;xyxy_pixels&quot;: [
+            150.81,
+            2.63,
+            204.53,
+            87.22
+          ]
+        },
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.45862,
+          &quot;xyxy_pixels&quot;: [
+            0.0,
+            135.8,
+            43.87,
+            330.78
+          ]
+        },
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.455461,
+          &quot;xyxy_pixels&quot;: [
+            403.54,
+            1.62,
+            438.8,
+            91.66
+          ]
+        },
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.426957,
+          &quot;xyxy_pixels&quot;: [
+            94.14,
+            27.84,
+            128.6,
+            134.27
+          ]
+        },
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.385286,
+          &quot;xyxy_pixels&quot;: [
+            594.15,
+            119.19,
+            640.0,
+            440.33
+          ]
+        },
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.303178,
+          &quot;xyxy_pixels&quot;: [
+            228.83,
+            0.36,
+            276.05,
+            88.99
+          ]
+        },
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.302583,
+          &quot;xyxy_pixels&quot;: [
+            120.78,
+            0.0,
+            160.31,
+            88.19
+          ]
+        },
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.272382,
+          &quot;xyxy_pixels&quot;: [
+            487.77,
+            108.43,
+            639.0,
+            381.72
+          ]
+        },
+        {
+          &quot;class_id&quot;: 0,
+          &quot;class_name&quot;: &quot;person&quot;,
+          &quot;confidence&quot;: 0.25947,
+          &quot;xyxy_pixels&quot;: [
+            213.82,
+            11.01,
+            624.24,
+            412.22
+          ]
+        }
+      ]
+    }
+  ]
+}</pre></div>
+</details>
+
+      <div class="footer-nav">
+        <a href="../index.html"><span class="dir">上级</span>人物离开检测</a>
+        <a href="index.html"><span class="dir">目录</span>先看懂全貌</a>
+      </div>
+      <p class="site-foot">知识库目的：让你看懂交付物与端侧链路 · 学习验证用，非正式安全产品</p>
+    </main>
+  </div>
+</body>
+</html>

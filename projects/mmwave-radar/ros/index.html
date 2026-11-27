@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>先看懂全貌 · 毫米波雷达 ROS · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+  <style>
+    .pipeline-figure {
+      margin: 16px 0 20px;
+      background: #FFFFFF;
+      border: 1px solid var(--border-soft, #E8E0D6);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(28,25,23,.06);
+    }
+    .pipeline-figure button {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: #F7F3EE;
+      cursor: zoom-in;
+    }
+    .pipeline-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #F7F3EE;
+    }
+    .pipeline-figure figcaption {
+      padding: 10px 16px 12px;
+      font-size: 13px;
+      color: var(--muted, #78716C);
+      border-top: 1px solid var(--border-soft, #E8E0D6);
+      background: #FFFFFF;
+    }
+    .pipeline-text {
+      margin: 0 0 18px;
+      border: 1px solid var(--border-soft, #E8E0D6);
+      border-radius: 12px;
+      background: var(--surface, #FFFFFF);
+      padding: 0 14px;
+    }
+    .pipeline-text summary {
+      cursor: pointer;
+      padding: 12px 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--fg, #1C1917);
+      list-style: none;
+    }
+    .pipeline-text summary::-webkit-details-marker { display: none; }
+    .pipeline-text summary::before {
+      content: "▸";
+      color: var(--accent, #B8894F);
+      display: inline-block;
+      width: 1.1em;
+    }
+    .pipeline-text[open] summary::before { content: "▾"; }
+    .pipeline-text .prewrap { margin-top: 0; }
+    .pipeline-lightbox {
+      padding: 0;
+      border: 0;
+      border-radius: 12px;
+      background: #F7F3EE;
+      max-width: 96vw;
+      max-height: 94vh;
+      overflow: auto;
+    }
+    .pipeline-lightbox::backdrop { background: rgba(28, 25, 23, 0.55); }
+    .pipeline-lightbox img {
+      display: block;
+      width: min(2400px, 96vw);
+      height: auto;
+      cursor: zoom-out;
+    }
+  </style>
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>学习路径</h4>
+      <nav>
+        <a href="index.html" class="active">先看懂全貌</a>
+        <a href="environment.html">设备环境与参数</a>
+        <a href="camera.html">相机工作流</a>
+        <a href="radar.html">雷达 ROS 节点</a>
+        <a href="messages.html">消息与话题全表</a>
+        <a href="code.html">关键代码精读</a>
+        <a href="web.html">网页与 rosbridge</a>
+        <a href="deploy.html">构建与部署</a>
+        <a href="files.html">源码与板端文件全表</a>
+        <a href="debug.html">排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 毫米波雷达</a>
+        <a href="../../../platforms/horizon/index.html">平台 · 地平线 X3</a>
+        <a href="../../../platforms/horizon/tros.html">TogetheROS / xros</a>
+        <a href="../../../platforms/horizon/environment.html">平台环境路径</a>
+        <a href="../../person-leave/index.html">人物离开（RV1126B，不走 ROS）</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>先看懂全貌</h1>
+        <p>用教师的方式先建立整张图：为什么用 ROS，相机链和雷达链如何并行，节点和话题叫什么。</p>
+        
+      </div>
+<div class="callout tip"><span class="label">先看这两页</span>
+<p>源码、配置、服务单元和板端落地文件的逐项清单见 <a href="files.html"><strong>源码与板端文件全表</strong></a>；端口、udev、systemd 关系见 <a href="environment.html"><strong>设备环境与参数</strong></a>。</p></div>
+<div class="learn-box"><div class="learn-title">教师开场</div>
+<p>我们要讲的不是一本泛泛的 ROS 教科书，而是这块地平线 X3 上实际在跑的那套图。ROS 在这里做三件事：把传感器数据变成有类型的<strong>话题（topic）</strong>；用 <strong>launch</strong> 和 systemd 把节点拉起来并保持重启；再用 <strong>rosbridge</strong> 把话题送到浏览器。相机和雷达是两条平行的链，共享同一块板、同一个 ROS domain，但安装脚本把雷达做成 sidecar，就是为了升级雷达时不要去停已经稳定的相机工作流。</p>
+</div>
+
+<h2>为什么这里要用 ROS</h2>
+<p>相机链里，MIPI 帧、JPEG、人体关键点、ByteTrack、评估节点、网页，分别是不同进程、不同软件包。ROS 2 的话题让它们按约定的名字和消息类型对接，而不把编码器直接链进评估程序。雷达链同样：C++ 解帧和生命体征算法可以留在 <code>libiwr_core</code> 里，节点只负责收串口、打时间戳、发布 <code>/iwr/*</code>；网页不链串口，只订阅 rosbridge。参数服务（<code>/iwr_radar_node/set_parameters_atomically</code>）还承担了雷达的开始 / 停止，避免再单独写一套私有 TCP 协议。</p>
+<h2>一张图：节点与话题</h2>
+<p>下面按源码里的真实名字画出运行时。先看总图：上面三层是软件怎么叠的，中间左右是并行的相机链和雷达链，底下三个端口是浏览器怎么接上去的。相机链的启动入口是工作流 JSON（或清洁部署里的 <code>euro-expo-pose-web.service</code>），不是你随手敲一条 <code>ros2 launch euro_expo_2026</code>。点击图片可放大查看细节。</p>
+<figure class="pipeline-figure">
+  <button type="button" class="pipeline-zoom" data-full="../../../assets/diagrams/ros2-pipeline.png" aria-label="放大查看运行时链路图">
+    <img src="../../../assets/diagrams/ros2-pipeline.png" width="2480" height="1680" alt="地平线 RDK X3 运行时链路总图：ROS 2 Humble 上叠 TogetheROS 和应用工作空间；左侧相机链从 MIPI 经编码、人体关键点、ByteTrack、euro_expo_2026 到 :8000 与 :8080；右侧雷达链从 CP2105 串口经 iwr_radar_node、/iwr/* 话题到 rosbridge :9090。" />
+  </button>
+  <figcaption>地平线 RDK X3 运行时链路，节点、话题和端口均来自仓库源码与部署脚本。</figcaption>
+</figure>
+<details class="pipeline-text">
+  <summary>查看文本对照</summary>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">运行时图（源码中的真实名字）</span></div><pre><code>相机链（TogetheROS 工作流；已有现场用 saas_workflow.service）
+  MIPI mipi_cam（默认设备 F37，960×544，shared_mem）
+       └─ /hbmem_img
+            ├─ hobot_shm
+            ├─ /pose_jpeg_encoder  ch1 JPEG   → /image_raw/compressed  → euro_expo_2026_websocket
+            ├─ /pose_h264_encoder  ch2 H.264  → /img_h264              → xero_video_record（可选）
+            ├─ mono2d_body_detection          → /hobot_mono2d_body_detection
+            │       └─ xero_bytetrack_eigen  → /hobot_mono2d_body_detection_tracked
+            │               └─ euro_expo_2026 (pose_matching_node.py)
+            │                     ├─ /pose_match_eval/hud
+            │                     ├─ /pose_match_eval/paired_keypoints
+            │                     ├─ 订阅 /pose_match_eval/session_control 、 /set_params
+            │                     └─ 可选 /tts_text 、 /qrcode/codes
+            └─ 浏览器 http://&lt;主机&gt;:8000/TogetheROS/   视频 WebSocket :8080
+
+雷达链（独立 sidecar；增量安装不停相机工作流）
+  CP2105 USB 双串口（udev 99-iwr-cp2105.rules）
+       ├─ /dev/iwr-radar-cli   接口 00，115200  （配置 / sensorStart）
+       └─ /dev/iwr-radar-data  接口 01，921600  （TLV 数据）
+            └─ iwr_radar_node（ros2 launch iwr_ros2 iwr_radar.launch.py）
+                  ├─ /iwr/raw_frames     iwr_msgs/RadarFrame
+                  ├─ /iwr/targets        iwr_msgs/RadarTargets
+                  ├─ /iwr/points         sensor_msgs/PointCloud2
+                  └─ /iwr/vitals         iwr_msgs/VitalSigns
+                        └─ iwr-rosbridge.service  0.0.0.0:9090
+                              └─ 页面 /iwr/ 与 /iwr/bed.html
+                                 （用 location.hostname + 端口 9090 连接）
+</code></pre></div>
+</details>
+<div class="kpi-row"><div class="kpi"><div class="kpi-n">:8000</div><div class="kpi-l">已有工作流的 HTTP（TogetheROS）</div></div><div class="kpi"><div class="kpi-n">:8080</div><div class="kpi-l">相机页 WebSocket（channel 0）</div></div><div class="kpi"><div class="kpi-n">:9090</div><div class="kpi-l">雷达 rosbridge</div></div><div class="kpi"><div class="kpi-n">921600</div><div class="kpi-l">数据串口波特率</div></div><div class="kpi"><div class="kpi-n">960×544</div><div class="kpi-l">默认 MIPI / 人体模型尺寸</div></div></div>
+
+<h2>建议阅读顺序</h2>
+<ol class="steps">
+  <li><a href="index.html">先看懂全貌</a></li>
+  <li><a href="environment.html">设备环境与参数</a></li>
+  <li><a href="camera.html">相机工作流</a></li>
+  <li><a href="radar.html">雷达 ROS 节点</a></li>
+  <li><a href="messages.html">消息与话题全表</a></li>
+  <li><a href="code.html">关键代码精读</a></li>
+  <li><a href="web.html">网页与 rosbridge</a></li>
+  <li><a href="deploy.html">构建与部署</a></li>
+  <li><a href="files.html">源码与板端文件全表</a></li>
+  <li><a href="debug.html">排错</a></li>
+</ol>
+<div class="callout note"><span class="label">写作时设备不在线</span>
+<p>2026-11-10（Asia/Shanghai）从本机 ping 10.8.5.161 / 10.8.5.179 均超时，也没有可用的设备私钥。页面中的板端路径、端口、服务名全部来自仓库源码和部署脚本；连上设备后请用排错页的只读命令复核。</p></div>
+
+      <div class="footer-nav">
+<a href="../index.html"><span class="dir">上级</span>毫米波雷达项目</a>
+<a href="environment.html"><span class="dir">下一页</span>设备环境与参数</a>
+</div>
+
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 本套 ROS 讲解以仓库源码与部署脚本为准</p>
+    </main>
+  </div>
+
+<script>
+(function () {
+  document.querySelectorAll(".pipeline-zoom").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var dlg = document.createElement("dialog");
+      dlg.className = "pipeline-lightbox";
+      var img = document.createElement("img");
+      img.src = btn.getAttribute("data-full");
+      img.alt = "运行时链路总图（点击关闭）";
+      dlg.appendChild(img);
+      document.body.appendChild(dlg);
+      var close = function () { if (dlg.open) dlg.close(); dlg.remove(); };
+      dlg.addEventListener("click", close);
+      dlg.addEventListener("cancel", close);
+      dlg.showModal();
+    });
+  });
+})();
+</script>
+</body>
+</html>

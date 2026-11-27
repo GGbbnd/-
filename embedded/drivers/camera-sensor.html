@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sensor 子设备驱动 · 嵌吧！兄弟</title>
+  <link rel="stylesheet" href="../../assets/site.css?v=20261116a" />
+</head>
+<body>
+    <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="请回首页用 ⌘K 搜索">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>嵌入式知识</h4>
+      <nav>
+        <a href="../../embedded/index.html">总览</a>
+      </nav>
+      <h4>模块应用</h4>
+      <nav>
+        <a href="../../embedded/apps/index.html">模块应用总览</a>
+        <a href="../../embedded/apps/ros.html">ROS 基础知识</a>
+        <a href="../../embedded/apps/ros-nav.html" class="branch">导航包</a>
+        <a href="../../embedded/apps/ros-nav-tf.html" class="branch branch2">把车接进 TF</a>
+        <a href="../../embedded/apps/ros-nav-map.html" class="branch branch2">建图与地图文件</a>
+        <a href="../../embedded/apps/ros-nav-run.html" class="branch branch2">拉起导航与排错</a>
+        <a href="../../embedded/apps/ros-nav-sim.html" class="branch branch2">用虚拟车学习</a>
+        <a href="../../embedded/apps/ros-nav-control.html" class="branch branch2">规划与运控</a>
+        <a href="../../embedded/apps/ros-nav-arch.html" class="branch branch2">小车本体架构</a>
+        <a href="../../embedded/apps/qt.html">Qt</a>
+        <a href="../../embedded/apps/av.html">音视频知识</a>
+        <a href="../../embedded/apps/yolo.html">YOLO 相关</a>
+      </nav>
+      <h4>驱动</h4>
+      <nav>
+        <a href="../../embedded/drivers/index.html">驱动总览</a>
+        <a href="../../embedded/drivers/wifi.html">WiFi 驱动</a>
+        <a href="../../embedded/drivers/bluetooth.html">蓝牙驱动</a>
+        <a href="../../embedded/drivers/camera.html" class="branch">摄像头驱动</a>
+        <a href="../../embedded/drivers/camera-dts.html" class="branch branch2">把 Sensor 写进设备树</a>
+        <a href="../../embedded/drivers/camera-sensor.html" class="branch branch2 active">Sensor 子设备驱动</a>
+        <a href="../../embedded/drivers/camera-run.html" class="branch branch2">拉起出图与排错</a>
+        <a href="../../embedded/drivers/imu.html">IMU 驱动</a>
+        <a href="../../embedded/drivers/display.html">屏幕驱动</a>
+      </nav>
+      <h4>ISP</h4>
+      <nav>
+        <a href="../../embedded/isp/index.html">ISP 总览</a>
+        <a href="../../embedded/isp/calibration.html">基础标定</a>
+        <a href="../../embedded/isp/pipeline.html">流程</a>
+        <a href="../../embedded/isp/algorithms.html">内部转换算法</a>
+      </nav>
+      <h4>电机控制</h4>
+      <nav>
+        <a href="../../embedded/motor/index.html">电机控制</a>
+      </nav>
+      <h4>分类</h4>
+      <nav>
+        <a href="../../index.html">嵌吧！兄弟首页</a>
+        <a href="../../embedded/index.html">嵌入式知识</a>
+        <a href="../../projects/index.html">项目</a>
+        <a href="../../mechanics/index.html">机械</a>
+        <a href="../../models/index.html">AI模型</a>
+      </nav>
+    </aside>
+    <main class="content content-map">
+      <div class="page-head">
+        <span class="badge">摄像头入门 2 / 3</span>
+        <h1>Sensor 子设备驱动</h1>
+        <p>设备树写好之后，内核要有一颗 V4L2 子设备来认这颗芯片：上电、报格式、写模式表、开关流。主例子是 SC132GS，同一块板树上的第二颗是 SC533HGS。</p>
+      </div>
+      <p>入门路径：<a href="camera.html">总览</a> → <a href="camera-dts.html">把 Sensor 写进设备树</a> → <span class="path-now">Sensor 子设备驱动</span> → <a href="camera-run.html">拉起出图与排错</a></p>
+
+      <div class="learn-box">
+        <div class="learn-title">先定调</div>
+        <p>对照源码用 <code>设备树与驱动源码_2026-07-27/驱动/sc132gs_sub.c</code> 和同目录的 <code>sc533hgs.c</code>。它们以内核模块运行，Sensor 被抽象成 <code>v4l2_subdev</code>，用户态经 <code>/dev/v4l-subdevX</code> 访问，再经 CIF / ISP 出 <code>/dev/videoN</code>。不要整段粘贴寄存器数组；下面只摘结构、匹配表和开关流。归档里还有一份 OS04E10，走的是海思 / 星宸 MPP 用户态库，和这两颗不是同一套接口。</p>
+      </div>
+
+      <div class="term-box" id="vocab">
+        <div class="learn-title">本页术语 · 读音与意思</div>
+        <p class="ipa-note">音标用国际音标（IPA <span class="ipa" lang="en-fonipa">/ˌaɪ piː ˈeɪ/</span>）。能当单词读的就按单词标，缩写若是逐字母读，就按字母标。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>术语</th><th>音标</th><th>意思</th></tr>
+            </thead>
+            <tbody>
+            <tr><td><code>V4L2</code> / <code>sub-device</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌviː fɔː ˈel tuː/；/sʌb dɪˈvaɪs/</span></td><td>Video for Linux 2 及其子设备。Sensor 驱动主要实现这套 ops。</td></tr>
+            <tr><td><code>compatible</code> / <code>of_match</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/kəmˈpætəbl/</span></td><td>设备树字符串和驱动匹配表对上，probe 才会跑起来。</td></tr>
+            <tr><td><code>xvclk</code> / <code>MCLK</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/em klɒk/</span></td><td>传感器主时钟。SC132 驱动按 24 MHz 配置，SC533 模式表是 27 MHz。</td></tr>
+            <tr><td><code>bus_fmt</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/bʌs ˈfɔːmæt/</span></td><td>向下游报的媒体总线格式，例如 <code>Y10_1X10</code>、<code>SBGGR12_1X12</code>。</td></tr>
+            <tr><td><code>s_stream</code> / <code>stream</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/striːm/</span></td><td>开流、停流回调。真正写模式表和流控寄存器的地方。</td></tr>
+            <tr><td><code>ioctl</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈaɪɒktl/</span></td><td>标准 V4L2 控制项之外，Rockchip 还加了 <code>RKMODULE_*</code> 私有命令。</td></tr>
+            <tr><td><code>RAW</code> / <code>Bayer</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/rɔː/；/ˈbeɪə/</span></td><td>原始数据和拜耳排列。SC132 是单色，SC533 是 Bayer 12bit。</td></tr>
+            <tr><td><code>lane</code> / <code>I2C</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/leɪn/；/ˌaɪ tuː ˈsiː/</span></td><td>MIPI 数据通道数由 <code>get_mbus_config</code> 上报；寄存器访问走 I2C。</td></tr>
+            <tr><td><code>test pattern</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/test ˈpætən/</span></td><td>测试图案，控制项是 <code>V4L2_CID_TEST_PATTERN</code>，两颗 Sensor 都写寄存器 <code>0x4501</code> 的 BIT(3)。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2 id="role">驱动在链路里做什么</h2>
+      <p>CIF 和 ISP 不会自己去猜这颗芯片要怎样出图。它们通过 media graph 回调 Sensor 子设备：<code>get_fmt</code> 取分辨率和 <code>bus_fmt</code>，<code>get_mbus_config</code> 取 CSI-2 类型和 lane 数，<code>s_stream</code> 决定是否真正出 MIPI。用户态要调曝光、增益、测试图案，走的是挂在这颗 subdev 上的 V4L2 控制项。</p>
+      <p>两份驱动都放在内核的 <code>drivers/media/i2c/</code>。匹配表必须和设备树一致：</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">of_match：和 dtsi 的 compatible 对上</span></div>
+        <pre><code><span class="comment">/* sc132gs_sub.c：设备树写 smartsens,sc132gs 才会绑定这颗驱动 */</span>
+static const struct of_device_id sc132gs_of_match[] = {
+    { .compatible = "smartsens,sc132gs" },
+    {},
+};
+MODULE_DEVICE_TABLE(of, sc132gs_of_match);
+
+<span class="comment">/* sc533hgs.c：对应 smartsens,sc533hgs */</span>
+static const struct of_device_id SC533HGS_of_match[] = {
+    { .compatible = "smartsens,sc533hgs" },
+    {},
+};</code></pre>
+      </div>
+      <p>probe 时还会读芯片 ID。SC132GS 读 <code>0x3107</code>，期望 <code>CHIP_ID = 0x0132</code>，日志是 <code>Detected SC132GS CHIP ID = 0x0132</code>；SC533HGS 同样从 <code>0x3107</code> 读，期望 <code>0xce6f</code>。调试笔记里 iic4 两路读到 0、返回 -5，就是在这一步失败，后面 CIF 就会报找不到 terminal sensor。</p>
+
+      <h2 id="power">上电时做了什么</h2>
+      <p>SC132GS 的 <code>__sc132gs_power_on</code> 顺序很清楚：切到默认 pinctrl，把 <code>xvclk</code> 设成 <code>SC132GS_XVCLK_FREQ</code>（24 MHz）并 enable，再打开 <code>avdd</code> / <code>dovdd</code> / <code>dvdd</code> 三路电源，最后拉复位。驱动用 <code>devm_gpiod_get(dev, "reset", GPIOD_OUT_LOW)</code> 取复位脚，对应设备树的 <code>reset-gpios</code>。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">sc132gs_sub.c · 上电片段</span></div>
+        <pre><code><span class="comment">/* 模式表按 24MHz 计算时序，设不上去会打 warn */</span>
+ret = clk_set_rate(sc132gs-&gt;xvclk, SC132GS_XVCLK_FREQ);
+...
+ret = clk_prepare_enable(sc132gs-&gt;xvclk);
+
+<span class="comment">/* 三路电源名字必须和 dtsi 里 avdd/dovdd/dvdd 一致 */</span>
+ret = regulator_bulk_enable(SC132GS_NUM_SUPPLIES, sc132gs-&gt;supplies);
+
+<span class="comment">/* 先拉高再拉低，完成一次复位；脚极性还要看设备树是 HIGH 还是 LOW */</span>
+if (!IS_ERR(sc132gs-&gt;reset_gpio))
+    gpiod_set_value_cansleep(sc132gs-&gt;reset_gpio, 1);
+usleep_range(1000, 2000);
+if (!IS_ERR(sc132gs-&gt;reset_gpio))
+    gpiod_set_value_cansleep(sc132gs-&gt;reset_gpio, 0);
+
+<span class="comment">/* 数据手册要求首次 SCCB 事务前等待 8192 个时钟周期 */</span>
+delay_us = sc132gs_cal_delay(8192);
+usleep_range(delay_us, delay_us * 2);</code></pre>
+      </div>
+
+      <h2 id="mode">模式表：向下游报什么格式</h2>
+      <p>开流之前，CIF / ISP 问的是「你准备出多大、什么格式、几 lane」。这些都写在 <code>supported_modes[]</code> 里。SC132GS 这份源码里，真正启用的只有一组：1080×1280、30 fps、2 lane，<code>bus_fmt</code> 是 <code>MEDIA_BUS_FMT_Y10_1X10</code>。另有一组 1 lane / 8bit 的 <code>Y8_1X8</code> 被注释掉了。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">sc132gs_sub.c · supported_modes（启用的那一组）</span></div>
+        <pre><code>static const struct sc132gs_mode supported_modes[] = {
+    {
+        .width = 1080,
+        .height = 1280,
+        .max_fps = {
+            .numerator = 10000,
+            .denominator = 300000,
+        },
+        .exp_def = 0x009d,
+        .hts_def = 0x02ee*2,
+        .vts_def = 0x0578,
+        .link_freq_index = LINK_FREQ_180M_INDEX,
+        .pixel_rate      = PIXEL_RATE_WITH_180M,
+        <span class="comment">/* 对应 sc132gs_2lane_10bit_regs，不要把整张寄存器表贴进知识库 */</span>
+        .reg_list = sc132gs_2lane_10bit_regs,
+        .lanes    = 2,
+        <span class="comment">/* 源码默认报单色 Y10；走 ISP 时资料建议改成 SBGGR10 */</span>
+        .bus_fmt  = MEDIA_BUS_FMT_Y10_1X10,
+    },
+};</code></pre>
+      </div>
+      <p><code>sc132gs_g_mbus_config</code> 会把类型报成 <code>V4L2_MBUS_CSI2_DPHY</code>，lane 数取 <code>cur_mode-&gt;lanes</code>。CIF 就靠这个决定按几 lane 收包。</p>
+      <p>同一块板树上的 SC533HGS，模式表是另一套：2592×1944、30 fps、<code>MEDIA_BUS_FMT_SBGGR12_1X12</code>、<code>xvclk_freq = 27000000</code>、<code>hdr_mode = NO_HDR</code>。链路频率宏是 <code>SC533HGS_LINK_FREQ_486</code>（486 MHz，注释写成每 lane 972 Mbps 的一半）。<code>SC533HGS_LANES</code> 定为 2，和 dtsi 的 <code>data-lanes = &lt;1 2&gt;</code> 一致。</p>
+      <div class="callout tip"><span class="label">Y10 是这份源码的默认值，不是已经修好的状态</span>
+        <p><code>CIF_ISP_drivers/sc132gs_sub.c</code> 和 <code>sc132md文档/sc132gs_sub_fix.c</code> 里，启用的那一组同样仍是 <code>Y10_1X10</code>。架构文档给出的长期修复是把 <code>bus_fmt</code> 改成 <code>MEDIA_BUS_FMT_SBGGR10_1X10</code>，让 ISP 按 Bayer 分配缓冲区。入门时先认清源码现在报的是什么，再在出图一页看 0 字节和绕过 ISP 的做法。</p>
+      </div>
+
+      <h2 id="stream">开关流</h2>
+      <p><code>s_stream(on)</code> 是用户态 <code>STREAMON</code> 之后真正让 Sensor 出 MIPI 的入口。SC132GS 开流时：先 <code>pm_runtime_get_sync</code>，再进 <code>__sc132gs_start_stream</code>——写当前模式的寄存器表、把已经设置的控制项生效，然后写 FSYNC 相关寄存器，最后把 <code>0x0100</code> 写成 <code>SC132GS_MODE_STREAMING</code>。停流则把同一寄存器写成 <code>SC132GS_MODE_SW_STANDBY</code>。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">sc132gs_sub.c · 开流</span></div>
+        <pre><code>static int __sc132gs_start_stream(struct sc132gs *sc132gs)
+{
+    <span class="comment">/* 先把当前模式的寄存器表写入芯片，不要在这里展开整张表 */</span>
+    ret = sc132gs_write_array(sc132gs-&gt;client, sc132gs-&gt;cur_mode-&gt;reg_list);
+
+    <span class="comment">/* 把开流前已经设置的曝光、增益等控制项刷进去 */</span>
+    ret = v4l2_ctrl_handler_setup(&amp;sc132gs-&gt;ctrl_handler);
+
+    <span class="comment">/* 0x3037=0x0010：打开触发模式；0x3222=0x0001：单帧触发 */</span>
+    <span class="comment">/* 0x3225=0x0010：上升沿；0x3226=0x0008：最小触发间隔行数 */</span>
+    sc132gs_write_reg(sc132gs-&gt;client, 0x3037,
+            SC132GS_REG_VALUE_16BIT, 0x0010);
+    sc132gs_write_reg(sc132gs-&gt;client, 0x3222,
+            SC132GS_REG_VALUE_16BIT, 0x0001);
+    sc132gs_write_reg(sc132gs-&gt;client, 0x3225,
+            SC132GS_REG_VALUE_16BIT, 0x0010);
+    sc132gs_write_reg(sc132gs-&gt;client, 0x3226,
+            SC132GS_REG_VALUE_16BIT, 0x0008);
+
+    <span class="comment">/* 流控寄存器 0x0100，BIT(0)=1 进入 streaming */</span>
+    return sc132gs_write_reg(sc132gs-&gt;client, SC132GS_REG_CTRL_MODE,
+            SC132GS_REG_VALUE_08BIT, SC132GS_MODE_STREAMING);
+}</code></pre>
+      </div>
+      <p>SC533HGS 的结构类似，但有几处不能和 SC132 混用：流控寄存器是 <code>0x2100</code>，不是 <code>0x0100</code>；开流时同样写 <code>0x3037 = 0x0010</code>，另外写 <code>0x3222 = 0x0001</code>、<code>0x3224 = 0x0000</code>（源码注释是下降沿）。接口总结文档把 SC533 的 <code>0x3222</code> 说成「连续外触发」，并认为它是四路同步里真正适配好的那颗；这份 2026-07-27 的 <code>sc533hgs.c</code> 里，注释写的是 single frame trigger，数值是 <code>0x0001</code>。以这份源码为准，文档里的说法当作分析结论，不要两套都当成已经写进同一份文件。</p>
+
+      <h2 id="ctrl">用户态能调哪些控制项</h2>
+      <p>资料把 V4L2 subdev 的接口分成三类，入门先记住常用的：</p>
+      <ul>
+        <li>标准控制项（<code>VIDIOC_G/S_CTRL</code>）：两颗都有 <code>LINK_FREQ</code>、<code>PIXEL_RATE</code>、<code>HBLANK</code>、<code>VBLANK</code>、<code>EXPOSURE</code>、<code>ANALOGUE_GAIN</code>、<code>TEST_PATTERN</code>、<code>HFLIP</code> / <code>VFLIP</code>。SC533 还多了 <code>EXPOSURE_AUTO</code>。</li>
+        <li>Rockchip 私有 ioctl：SC132 主要是 <code>RKMODULE_GET_MODULE_INFO</code> 和 <code>RKMODULE_SET_QUICK_STREAM</code>（快速开关流，写模式/流控寄存器，不重建整条 pipeline）。SC533 另外还有 <code>GET/SET_HDR_CFG</code>，但当前模式表只有 <code>NO_HDR</code>。</li>
+        <li>pad / video ops：<code>get_fmt</code> / <code>set_fmt</code>、<code>enum_mbus_code</code>、<code>enum_frame_size</code>、<code>s_stream</code>、<code>get_mbus_config</code>。</li>
+      </ul>
+      <p>测试图案在两颗驱动里都是读-改-写 <code>0x4501</code> 的 BIT(3)：非 0 打开，0 关闭。它不区分多种图案，菜单字符串虽然列了几种彩条，硬件上就是开或关。具体怎么用 <code>v4l2-ctl --set-ctrl=test_pattern=1</code> 隔离故障，放在下一页。</p>
+
+      <h2 id="os04e10">另一类例子：OS04E10</h2>
+      <p><code>os04e10_rv1126b/</code> 里的驱动不是 V4L2 子设备，而是用户态 MPP 的 Sensor 适配库：靠注册 ISP / AE / AWB 回调，底层用 <code>/dev/i2c-N</code> 读写寄存器。分辨率在文档里是 2048×2048，Bayer 为 BGGR，实际按 10bit RAW 来说明（模式名和 DNG 默认位深在资料里有矛盾，集成时要以实测为准）。它没有本工程用的 FSYNC 外触发写法，也进不了入门这棵 V4L2 树。看到这份代码时，不要按 <code>s_stream</code> 的思路去找入口。</p>
+
+      <p><a href="camera-dts.html">← 上一步：把 Sensor 写进设备树</a> · <a href="camera-run.html">下一步：拉起出图与排错 →</a></p>
+      <p class="site-foot">嵌吧！兄弟 · 嵌入式知识 · 项目 · 机械 · AI 模型 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

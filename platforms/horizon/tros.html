@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TogetheROS / xros · 地平线 · 知识库</title>
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>平台</h4>
+      <nav>
+        <a href="../index.html">平台总览</a>
+        <a href="../rv1126/index.html">RV1126</a>
+        <a href="index.html">地平线 Horizon</a>
+        <a href="environment.html">板端系统与 ROS 环境</a>
+        <a href="tros.html" class="active">TogetheROS / xros</a>
+      </nav>
+      <h4>挂接项目</h4>
+      <nav>
+        <a href="../../projects/mmwave-radar/index.html">毫米波雷达</a>
+        <a href="../../projects/mmwave-radar/ros/index.html">ROS 框架讲解</a>
+      </nav>
+      <h4>对照</h4>
+      <nav>
+        <a href="../../projects/person-leave/index.html">人物离开（RV1126B，不走 ROS）</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Platform</span>
+        <h1>TogetheROS / xros 与 Humble 的关系</h1>
+        <p>工作流 UI 负责安装并拉起相机链；雷达 sidecar 独立挂在原生 Humble 上。不要用直接 ros2 launch 代替工作流启动相机。</p>
+        
+      </div>
+<div class="learn-box"><div class="learn-title">这一层在做什么</div>
+<p>TogetheROS（地平线也称为 xros）不是另一个 ROS 发行版，而是套在 ROS 2 Humble 上面的板级发行与工作流系统：它带齐相机、编码、人体检测等节点，还带一套用 JSON 描述的 workflow UI。相机应用链要从这套 workflow 启动，而不是你在终端里直接 <code>ros2 launch euro_expo_2026 …</code>。</p>
+</div>
+
+<h2>和原生 ROS 2 Humble 的关系</h2>
+<p>原生 Humble 提供 <code>rclcpp</code> / <code>rclpy</code>、<code>ros2 launch</code>、<code>rosbridge_server</code> 这些标准工具。TogetheROS / xros 在它上面再提供：</p>
+<ul>
+  <li>板级视觉包：<code>mipi_cam</code>、<code>hobot_codec</code>、<code>hobot_shm</code>、<code>mono2d_body_detection</code> 等；</li>
+  <li>工作流库与 UI：把 JSON 里声明的包安装好，再按 JSON 指定的 launch 拉起整条相机链；</li>
+  <li>网页展示：默认由 <code>euro_expo_2026_websocket</code> 提供 nginx（HTTP :8000）和 UWS WebSocket（:8080），不要再启动库存的 TogetheROS <code>websocket</code> 包。</li>
+</ul>
+<p>雷达 sidecar 刻意主要依赖原生 Humble：它的 systemd 单元 source 的是 <code>/opt/ros/humble</code> 和 <code>/opt/iwr/ros2_ws/install</code>。这样增量安装时可以不重建、不停止已经在跑的相机工作流。</p>
+<h2>为什么相机链要从 workflow JSON 启动</h2>
+<p>Euro Expo 应用 README 开篇就写：Sit-stand 与 walk-cycle 评估在 RDK / xros 上运行，<strong>Launch from the workflow JSON, not <code>ros2 launch</code></strong>。JSON 的职责是「安装」这些包（<code>euro_expo_2026</code>、<code>euro_expo_2026_websocket</code>、<code>xero_bytetrack_eigen</code>、<code>xero_video_record</code> 等），真正的 MIPI、JPEG/H.264 编码、共享内存和人体检测，是 JSON 里那个 StartNode 去执行 <code>ros2 launch euro_expo_2026 universal.launch.py</code> 时拉起来的。</p>
+<p>工作流文件在源码中是 <code>ros_version/Euro_Expo_Pose_apps/workflows/workflow_config_pose_matching.json</code>。README 给出的典型拷贝位置是 <code>/opt/xros/humble/share/xros_workflows/</code>（「具体路径取决于板上的 xros workflow store」）。拷过去之后，要在 xros / TogetheROS 的工作流界面里导入或选中，再按运行。页面再切换坐站、步态、离床、生命体征等模式。</p>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">workflow_config_pose_matching.json · StartNode 摘要</span></div><pre><code>{
+  &quot;workflow_name&quot;: &quot;Euro Expo 2026&quot;,
+  &quot;workflow_version&quot;: &quot;0.2.1&quot;,
+  &quot;node_configurations&quot;: [
+    {
+      &quot;name&quot;: &quot;euro_expo_2026&quot;,
+      &quot;package_info&quot;: {
+        &quot;package_name&quot;: &quot;euro_expo_2026&quot;,
+        &quot;install_path&quot;: &quot;/opt/xros/humble&quot;,
+        &quot;launch_file&quot;: &quot;launch/universal.launch.py&quot;
+      },
+      &quot;launch_command&quot;: &quot;ros2 launch euro_expo_2026 universal.launch.py&quot;,
+      &quot;launch_parameters&quot;: {
+        &quot;image_size&quot;: &quot;960x544&quot;,
+        &quot;eval_mode&quot;: &quot;violent_event&quot;,
+        &quot;websocket_display_mode&quot;: &quot;violent_event&quot;,
+        &quot;websocket_smart_topic&quot;: &quot;/pose_match_eval/paired_keypoints&quot;
+      }
+    }
+  ]
+}
+</code></pre></div>
+
+<p>同文件里，<code>euro_expo_2026_websocket</code>、<code>mono2d_body_detection</code>、<code>xero_bytetrack_eigen</code>、<code>xero_qrcode</code> 的 <code>launch_command</code> 都是各自的 <code>empty.launch.py</code>。websocket 包的 <code>empty.launch.py</code> 源码就是一个空的 <code>LaunchDescription([])</code>，注释写明：这是给工厂 / SaaS 用来「安装包」的占位，真正的节点由 <code>universal.launch.py</code> 去 include <code>websocket.launch.py</code>。不要看到 JSON 里有这些节点就以为会再启动一份。</p>
+<h2>saas_workflow.service</h2>
+<p>根 README 与增量安装脚本把「设备上已有相机工作流」定义成：<code>saas_workflow.service</code> 处于 active，并且本机 8000 端口在听，同时能找到 TogetheROS 的 HTML。安装脚本会在备份目录写下 <code>camera_before.txt</code>，并在结束时再次 <code>systemctl is-active saas_workflow.service iwr-rosbridge.service iwr-radar-ros2.service</code>，确认相机服务没被自己停掉。</p>
+<div class="callout note"><span class="label">单元文件不在本仓库</span>
+<p><code>saas_workflow.service</code> 的单元文件本身没有出现在 IWR / Euro Expo 这份源码树里，它属于板上已有的 TogetheROS / SaaS 安装。本页只能根据安装脚本对它的检查来讲述，不能虚构 ExecStart 内容。现场要以 <code>systemctl cat saas_workflow.service</code> 为准。</p></div>
+
+<p>另一条路径是「新设备清洁部署」：<code>scripts/deploy_x3_clean.sh</code> 会停掉并备份旧目录，然后启用 <code>euro-expo-pose-web.service</code>。这条服务 source <code>/opt/tros/humble</code> 和 <code>/root/Euro_Expo_Pose_apps_ws/install</code>，执行的是 <code>ros2 launch euro_expo_2026_websocket websocket.launch.py websocket_display_mode:=vitals</code>。它和「已有 saas_workflow 的增量安装」不是同一条现场路径，端口处理也不完全一样（清洁 / isolated 安装会把 nginx 从 8000 改到 8001）。细节见部署页。</p>
+<h2>打开页面</h2>
+<p>已有相机工作流的设备：浏览器打开 <code>http://&lt;设备主机名或地址&gt;:8000/TogetheROS/</code>。相机页的实时视频走 8080 端口的 WebSocket（<code>uws_server.cpp</code> 里是 <code>8080 + channel_ * 2</code>，默认 channel 0 即为 8080）。雷达生命体征页走 9090 端口的 rosbridge，页面用当前浏览器主机名拼接，不写死设备 IP。</p>
+
+      <div class="footer-nav">
+<a href="environment.html"><span class="dir">上一页</span>板端系统与 ROS 环境</a>
+<a href="../../projects/mmwave-radar/ros/index.html"><span class="dir">下一页</span>ROS 框架讲解</a>
+</div>
+
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 本套 ROS 讲解以仓库源码与部署脚本为准</p>
+    </main>
+  </div>
+</body>
+</html>

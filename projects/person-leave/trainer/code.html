@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>代码在干什么 · 训练师交付 · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>人物离开 · 看懂交付</h4>
+      <nav>
+                <a href="index.html">先看懂全貌</a>
+        <a href="files.html">交付文件全表</a>
+        <a href="board-push.html">板端推送与参数</a>
+        <a href="models.html">三种模型文件</a>
+        <a href="train-params.html">训练参数</a>
+        <a href="operators.html">算子是什么</a>
+        <a href="code.html" class="active">代码在干什么</a>
+        <a href="tests.html">测试图与结果</a>
+        <a href="deploy-web.html">怎么上板出网页</a>
+        <a href="train-debug.html">优化与排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 人物离开</a>
+        <a href="../../../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../../../topics/training.html">专题 · 模型训练</a>
+        <a href="../../../topics/operators.html">专题 · 算子</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>代码在干什么</h1>
+        <p>把交付脚本原文贴出来，并在每段上面用一句话说明它解决哪一步。</p>
+      </div>
+
+<div class="learn-box"><div class="learn-title">代码目录怎么读</div><p>01～04 是学习示例；05/06 是板端实装的注释副本（依赖板上路径，不能直接在 Windows 当服务跑）；presence_core 是「离开判断」的核心逻辑。</p></div>
+
+<h3><code>01_继续训练.py</code> — 从 best.pt 再学一轮</h3>
+<div class="callout tip"><span class="label">看懂点</span><p>你给自己的 data.yaml；不改动交付原权重；结果写到新目录。</p></div>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">01_继续训练.py</span></div><pre>&quot;&quot;&quot;示例：从交付的权重继续微调。只有主动运行本文件才会训练。&quot;&quot;&quot;
+from argparse import ArgumentParser
+from pathlib import Path
+from ultralytics import YOLO
+
+# 本文件所在目录的上一级，就是整个交付包的根目录。
+ROOT = Path(__file__).resolve().parents[1]
+
+def main():
+    # 必须由使用者提供数据集 YAML，避免程序误用错误的图片。
+    parser = ArgumentParser(description=&#x27;继续微调人体检测模型&#x27;)
+    parser.add_argument(&#x27;--data&#x27;, required=True, help=&#x27;数据集配置文件 data.yaml 的完整路径&#x27;)
+    parser.add_argument(&#x27;--model&#x27;, default=str(ROOT / &#x27;01_模型文件&#x27; / &#x27;best.pt&#x27;), help=&#x27;起始模型权重&#x27;)
+    parser.add_argument(&#x27;--epochs&#x27;, type=int, default=10, help=&#x27;训练轮数，默认仅为演示&#x27;)
+    parser.add_argument(&#x27;--batch&#x27;, type=int, default=4, help=&#x27;每批图片数；显存不足时可减小&#x27;)
+    parser.add_argument(&#x27;--device&#x27;, default=&#x27;0&#x27;, help=&#x27;0 表示第 1 块 GPU；cpu 表示 CPU&#x27;)
+    args = parser.parse_args()
+
+    # 读取 .pt 权重；不会修改交付包中的原始权重。
+    model = YOLO(args.model)
+    # 使用传入的标注数据继续学习，结果保存在新目录中。
+    # imgsz=416 与此次交付模型一致；仅靠相似图片不能评价泛化能力。
+    model.train(data=args.data, epochs=args.epochs, imgsz=416, batch=args.batch,
+                device=args.device, workers=0, amp=False,
+                project=str(ROOT / &#x27;训练试验输出&#x27;), name=&#x27;person_train&#x27;, exist_ok=False)
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</pre></div>
+
+<h3><code>02_导出ONNX.py</code> — pt → onnx</h3>
+<div class="callout tip"><span class="label">看懂点</span><p>同名 onnx 已存在就停，防止手滑覆盖。</p></div>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">02_导出ONNX.py</span></div><pre>&quot;&quot;&quot;示例：将指定的 .pt 导出为 ONNX。不会覆盖已有 ONNX 文件。&quot;&quot;&quot;
+from argparse import ArgumentParser
+from pathlib import Path
+from ultralytics import YOLO
+
+def main():
+    parser = ArgumentParser(description=&#x27;导出人体检测模型为 ONNX&#x27;)
+    parser.add_argument(&#x27;--model&#x27;, required=True, help=&#x27;要导出的 .pt 完整路径&#x27;)
+    args = parser.parse_args()
+    source = Path(args.model).resolve()
+    if not source.is_file() or source.suffix.lower() != &#x27;.pt&#x27;:
+        raise SystemExit(&#x27;请提供存在的 .pt 文件&#x27;)
+    # Ultralytics 会把 ONNX 放在同一个目录；避免覆盖原有模型。
+    if source.with_suffix(&#x27;.onnx&#x27;).exists():
+        raise SystemExit(&#x27;同名 ONNX 已存在，请先选择其他 .pt 副本或备份原文件&#x27;)
+    # 固定输入 416×416、opset 12；simplify=False 与本次实际导出一致。
+    output = YOLO(str(source)).export(format=&#x27;onnx&#x27;, imgsz=416, opset=12,
+                                     simplify=False, dynamic=False)
+    print(&#x27;导出完成：&#x27;, output)
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</pre></div>
+
+<h3><code>03_转换RKNN.py</code> — onnx → rknn（WSL）</h3>
+<div class="callout tip"><span class="label">看懂点</span><p>目标 rv1126b；先非量化；均值 0、标准差 255。</p></div>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">03_转换RKNN.py</span></div><pre>&quot;&quot;&quot;示例：在 WSL 的 RKNN Toolkit 2.3.2 环境中转换 RV1126B 模型。&quot;&quot;&quot;
+from argparse import ArgumentParser
+from pathlib import Path
+from rknn.api import RKNN
+
+def main():
+    parser = ArgumentParser(description=&#x27;将 ONNX 转换成 RV1126B RKNN&#x27;)
+    parser.add_argument(&#x27;--onnx&#x27;, required=True, help=&#x27;WSL 可访问的 ONNX 文件路径&#x27;)
+    parser.add_argument(&#x27;--output&#x27;, required=True, help=&#x27;要生成的 .rknn 文件路径&#x27;)
+    args = parser.parse_args()
+    source, output = Path(args.onnx), Path(args.output)
+    if not source.is_file(): raise SystemExit(&#x27;ONNX 文件不存在&#x27;)
+    if output.exists(): raise SystemExit(&#x27;目标文件已存在，停止以免覆盖&#x27;)
+
+    # 这里创建的是电脑端转换工具，不是板端推理接口。
+    rknn = RKNN(verbose=True)
+    try:
+        # 告诉编译器目标芯片和 RGB 数据归一化规则。
+        ret = rknn.config(target_platform=&#x27;rv1126b&#x27;, mean_values=[[0,0,0]],
+                          std_values=[[255,255,255]])
+        if ret != 0: raise RuntimeError(f&#x27;配置失败：{ret}&#x27;)
+        # 解析 ONNX 计算图；不支持的算子可能在这里或 build 阶段报错。
+        ret = rknn.load_onnx(model=str(source))
+        if ret != 0: raise RuntimeError(f&#x27;加载失败：{ret}&#x27;)
+        # 先做非量化基线，避免将精度损失和算子问题混在一起。
+        ret = rknn.build(do_quantization=False)
+        if ret != 0: raise RuntimeError(f&#x27;编译失败：{ret}&#x27;)
+        # 生成板端推理文件；原始 .pt 和 .onnx 不受影响。
+        ret = rknn.export_rknn(str(output))
+        if ret != 0: raise RuntimeError(f&#x27;导出失败：{ret}&#x27;)
+        print(&#x27;转换完成：&#x27;, output)
+    finally:
+        rknn.release()
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</pre></div>
+
+<h3><code>04_电脑端图片推理.py</code> — 电脑上跑测试图</h3>
+<div class="callout tip"><span class="label">看懂点</span><p>打印类别、置信度、像素坐标；不存图。</p></div>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">04_电脑端图片推理.py</span></div><pre>&quot;&quot;&quot;示例：在电脑端读取交付模型，对测试图片进行推理。&quot;&quot;&quot;
+from pathlib import Path
+from ultralytics import YOLO
+
+ROOT = Path(__file__).resolve().parents[1]
+
+def main():
+    # .pt 是电脑端权重；此例只读图片，不保存预测画面。
+    detector = YOLO(str(ROOT / &#x27;01_模型文件&#x27; / &#x27;best.pt&#x27;))
+    for image in sorted((ROOT / &#x27;04_测试资料&#x27;).glob(&#x27;*.jpg&#x27;)):
+        # imgsz 是模型输入尺寸；conf 是筛选阈值；iou 是 NMS 去重阈值。
+        result = detector.predict(str(image), imgsz=416, conf=0.25, iou=0.45,
+                                  device=&#x27;cpu&#x27;, verbose=False)[0]
+        print(&#x27;\n图片：&#x27;, image.name)
+        for box in result.boxes:
+            # xyxy：左上角 x/y、右下角 x/y；坐标单位是原始图片像素。
+            print(&#x27;类别:&#x27;, result.names[int(box.cls[0])],
+                  &#x27;置信度:&#x27;, round(float(box.conf[0]), 3),
+                  &#x27;坐标:&#x27;, [round(float(v), 1) for v in box.xyxy[0].tolist()])
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</pre></div>
+
+<h3><code>07_检查算子名称.py</code> — 名称级兼容初筛</h3>
+<div class="callout tip"><span class="label">看懂点</span><p>对比 ONNX 算子和 SDK Markdown 支持表。</p></div>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">07_检查算子名称.py</span></div><pre>&quot;&quot;&quot;名称级检查：比较本模型 ONNX 算子与本地 RKNN SDK 的 ONNX 支持表。&quot;&quot;&quot;
+from pathlib import Path
+from collections import Counter
+import onnx
+
+ROOT = Path(__file__).resolve().parents[1]
+MODEL = ROOT / &#x27;01_模型文件&#x27; / &#x27;best.onnx&#x27;
+SUPPORT = ROOT / &#x27;05_官方SDK参考&#x27; / &#x27;RKNNToolKit2_OP_Support-2.3.2.md&#x27;
+
+def main():
+    # 加载 ONNX 计算图，读取每个节点的算子类型。
+    graph = onnx.load(str(MODEL))
+    onnx.checker.check_model(graph)
+    counts = Counter(node.op_type for node in graph.graph.node)
+    # 只解析官方 Markdown 的 ONNX 部分；其他模型格式另看对应章节。
+    content = SUPPORT.read_text(encoding=&#x27;utf-8&#x27;)
+    section = content.split(&#x27;## ONNX OPs supported by RKNN Toolkit2&#x27;, 1)[1].split(&#x27;\n## &#x27;, 1)[0]
+    table = {}
+    for line in section.splitlines():
+        if not line.startswith(&#x27;|&#x27;): continue
+        cells = [part.strip() for part in line.strip().strip(&#x27;|&#x27;).split(&#x27;|&#x27;)]
+        if len(cells) &gt;= 2 and cells[0] and not cells[0].startswith((&#x27;-&#x27;, &#x27;*&#x27;)):
+            table[cells[0]] = cells[1]
+    print(&#x27;节点总数：&#x27;, sum(counts.values()), &#x27;算子类型数：&#x27;, len(counts))
+    for op, count in counts.most_common():
+        remark = table.get(op)
+        status = &#x27;表内未找到&#x27; if remark is None else (&#x27;标为不支持&#x27; if &#x27;not supported&#x27; in remark.lower() else &#x27;表内列出&#x27;)
+        print(f&#x27;{op:12s} 数量={count:3d}  {status}  {remark or &quot;&quot;}&#x27;)
+    # 名称匹配只是一道初筛，不能代替具体属性限制和板上实测。
+    print(&#x27;注意：还需核对 opset、输入形状、dtype、算子属性及板端结果。&#x27;)
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</pre></div>
+
+<h3><code>presence_core.py</code> — 有人/无人状态机</h3>
+<div class="callout tip"><span class="label">看懂点</span><p>把「检到几个人」变成 present / checking / absent / unknown。</p></div>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">presence_core.py</span></div><pre># 状态机将模型检测结果转换为有人、确认中、无人和未知。
+class PresenceLogic:
+    # absent_delay 是无人等待秒数，stale_timeout 是输入超时。
+    def __init__(self, absent_delay=3.0, stale_timeout=4.0):
+        self.absent_delay = absent_delay
+        self.stale_timeout = stale_timeout
+        self.last_frame = None
+        self.last_result = None
+        self.empty_since = None
+        self.last_count = 0
+        self.positive_seen = False
+
+    # 记录最新画面的时间，不保存图片。
+    def frame(self, now):
+        self.last_frame = now
+
+    # 记录人数；有人时重置无人计时。
+    def detection(self, now, count):
+        self.last_result = now
+        self.last_count = count
+        if count:
+            self.positive_seen = True
+            self.empty_since = None
+        elif self.empty_since is None:
+            self.empty_since = now
+
+    # 检查画面和推理有效性，再判断当前状态。
+    def status(self, now):
+        # 摄像头无新画面时返回未知。
+        if self.last_frame is None or now-self.last_frame &gt; self.stale_timeout:
+            return &#x27;unknown&#x27;, &#x27;摄像头无新画面&#x27;
+        # 推理未输出或中断时返回未知。
+        if self.last_result is None or now-self.last_result &gt; self.stale_timeout:
+            return &#x27;unknown&#x27;, &#x27;等待推理结果&#x27; if self.last_result is None else &#x27;推理结果中断&#x27;
+        if self.last_count &gt; 0:
+            return &#x27;present&#x27;, &#x27;检测到人员&#x27;
+        # 连续无人达到设置时长才显示无人。
+        if self.empty_since is not None and now-self.empty_since &gt;= self.absent_delay:
+            return &#x27;absent&#x27;, &#x27;连续未检测到人员&#x27;
+        return &#x27;checking&#x27;, &#x27;正在确认人员是否离开&#x27;
+</pre></div>
+
+<div class="callout note"><span class="label">05 / 06 板端注释版</span><p>体积较长（含内嵌网页字符串）。完整文件仍在交付包 <code>03_代码示例</code>；上板步骤见 <a href='deploy-web.html'>怎么上板出网页</a>。核心状态机已在上方 <code>presence_core.py</code> 全文展示。</p></div>
+
+      <div class="footer-nav">
+        <a href="../index.html"><span class="dir">上级</span>人物离开检测</a>
+        <a href="index.html"><span class="dir">目录</span>先看懂全貌</a>
+      </div>
+      <p class="site-foot">知识库目的：让你看懂交付物与端侧链路 · 学习验证用，非正式安全产品</p>
+    </main>
+  </div>
+</body>
+</html>

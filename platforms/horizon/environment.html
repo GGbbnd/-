@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>板端系统与 ROS 环境 · 地平线 · 知识库</title>
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>平台</h4>
+      <nav>
+        <a href="../index.html">平台总览</a>
+        <a href="../rv1126/index.html">RV1126</a>
+        <a href="index.html">地平线 Horizon</a>
+        <a href="environment.html" class="active">板端系统与 ROS 环境</a>
+        <a href="tros.html">TogetheROS / xros</a>
+      </nav>
+      <h4>挂接项目</h4>
+      <nav>
+        <a href="../../projects/mmwave-radar/index.html">毫米波雷达</a>
+        <a href="../../projects/mmwave-radar/ros/index.html">ROS 框架讲解</a>
+      </nav>
+      <h4>对照</h4>
+      <nav>
+        <a href="../../projects/person-leave/index.html">人物离开（RV1126B，不走 ROS）</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Platform</span>
+        <h1>板端系统与 ROS 环境</h1>
+        <p>把板端 Humble / TogetheROS 与电脑上的 Jazzy 分开，再记住 /opt 下三条路径各自谁在用。</p>
+        
+      </div>
+<div class="learn-box"><div class="learn-title">这一层在做什么</div>
+<p>先把「谁住在板子上」和「谁住在你的电脑里」分开。板端是 ROS 2 Humble 加 TogetheROS/xros；你电脑 WSL 里的 Jazzy 只是宿主开发环境。写作当天（2026-11-10，Asia/Shanghai）从本机 ping 历史地址 10.8.5.161 与 10.8.5.179 均超时，C:\Users\z2223\.ssh 只有空 config 和 known_hosts、没有私钥，因此下面的路径与服务以仓库部署脚本为准，不是当场从板子读出来的。</p>
+</div>
+<div class="callout note"><span class="label">实时板端当前不在线</span>
+<p>设备历史 IP（<code>.device-ssh/known_hosts</code>）是 10.8.5.161 与 10.8.5.179，两条记录是同一把 ssh-ed25519 主机钥。本机 <code>C:\Users\z2223\.ssh\known_hosts</code> 里目前只有 10.8.5.155，没有这两条。未尝试猜密码或改服务。连上之后，请用环境页和排错页里的只读命令核对实际路径。</p></div>
+
+<h2>发行版要严格区分</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>环境</th><th>发行版 / 路径</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>板端（设备）</td><td>ROS 2 Humble：<code>/opt/ros/humble</code></td><td>雷达 systemd 单元与增量安装脚本都检查或 source 这里。</td></tr>
+<tr><td>板端（设备）</td><td>TogetheROS / xros Humble：<code>/opt/tros/humble</code> 或 <code>/opt/xros/humble</code></td><td>相机包、工作流、人体模型。源码两种写法都出现，见下节。</td></tr>
+<tr><td>板端（设备）</td><td>IWR sidecar：<code>/opt/iwr</code></td><td>雷达源码、波形配置、colcon 安装空间。</td></tr>
+<tr><td>宿主开发机（WSL）</td><td><code>/opt/ros/jazzy</code></td><td>这是电脑上的 ROS 2 Jazzy，不要写成板端发行版，也不要用它的 ABI 去链接板上的 Humble 节点。</td></tr>
+</tbody>
+</table></div>
+
+<h2>/opt 路径与 source 顺序</h2>
+<p>雷达节点服务的启动命令是一条 bash 登录命令，先 source 原生 Humble，再 source IWR 工作空间，然后 launch 雷达节点：</p>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">configs/iwr-radar-ros2.service · ExecStart</span></div><pre><code>source /opt/ros/humble/setup.bash &amp;&amp; source /opt/iwr/ros2_ws/install/setup.bash &amp;&amp; exec ros2 launch iwr_ros2 iwr_radar.launch.py
+</code></pre></div>
+
+<p>rosbridge 服务同样先 source Humble 和 IWR 工作空间，但工作目录写的是 <code>/opt/tros/humble</code>：</p>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">configs/iwr-rosbridge.service · 关键字段</span></div><pre><code>WorkingDirectory=/opt/tros/humble
+ExecStart=/bin/bash -lc &#x27;source /opt/ros/humble/setup.bash &amp;&amp; source /opt/iwr/ros2_ws/install/setup.bash &amp;&amp; exec ros2 launch rosbridge_server rosbridge_websocket_launch.xml address:=0.0.0.0 port:=9090 call_services_in_new_thread:=true default_call_service_timeout:=15.0&#x27;
+</code></pre></div>
+
+<p>清洁部署脚本在远端先确认 <code>/opt/tros/humble/setup.bash</code> 与 <code>/opt/ros/humble/setup.bash</code> 都存在，再 <code>source /opt/tros/humble/setup.bash</code>，用 colcon 在 <code>/root/Euro_Expo_Pose_apps_ws</code> 里构建相机包。Euro Expo 的 README 与 <code>scripts/build.sh</code> 则写明：优先 <code>/opt/xros/humble/setup.bash</code>，否则用 <code>/opt/tros/humble/setup.bash</code>。可以把 xros 和 tros 理解成同一套地平线 ROS 发行版在不同镜像或不同时期的安装前缀，写命令时按板上实际存在的 setup.bash 来，不要把两个路径当成两套互斥的 ROS 发行版。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>谁在用哪条路径</th><th>出处</th></tr></thead>
+<tbody>
+<tr><td><code>/opt/ros/humble</code>：雷达节点、rosbridge、增量安装前置检查、板端 colcon（isolated 安装）</td><td><code>iwr-radar-ros2.service</code>、<code>iwr-rosbridge.service</code>、<code>install_existing_togethe_ros.sh</code>、<code>install_x3_isolated.sh</code></td></tr>
+<tr><td><code>/opt/tros/humble</code>：清洁部署检查与构建、euro-expo-pose-web.service、rosbridge 工作目录、交叉部署网页路径 <code>/opt/tros/humble/lib/websocket/webservice/html</code></td><td><code>deploy_x3_clean.sh</code>、<code>euro-expo-pose-web.service</code>、<code>deploy_x3_cross.sh</code></td></tr>
+<tr><td><code>/opt/xros/humble</code>：Euro Expo README、build.sh 优先选择、workflow JSON 的 <code>install_path</code>、人体模型与部分 launch 默认路径、工作流库 <code>/opt/xros/humble/share/xros_workflows/</code></td><td><code>Euro_Expo_Pose_apps/README.md</code>、<code>workflow_config_pose_matching.json</code>、<code>universal_params.py</code></td></tr>
+</tbody>
+</table></div>
+
+<h2>ABI 与交叉编译</h2>
+<p>仓库根 README 写得很硬：增量安装需要一份与目标 X3 的 ROS 2 Humble ABI 匹配的 AArch64 安装产物，放在 <code>cpp_version/cpp_refactor/build_x3_cross/out/ros2_install/</code>。这份产物是本地构建输出，不进 Git。不要把其他设备、其他 ABI 的二进制直接复用。交叉编译相关脚本会从设备导出 sysroot（Qt 5.15.3、OpenSSL、libzip、Armadillo、Boost 等），再用 <code>aarch64-linux-gnu-g++</code> 在主机上编。</p>
+<p>更细的构建步骤在项目里的「构建与部署」页展开。这里只要记住：板端 Humble 的节点，必须用 Humble ABI 编出来。</p>
+<div class="callout tip"><span class="label">手工进板端工作空间</span>
+<p>只读核对应答链路时（设备在线且你已有密钥），仓库推荐的顺序是：</p></div>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">仓库 README 中的只读核对</span></div><pre><code>source /opt/ros/humble/setup.bash
+source /opt/iwr/ros2_ws/install/setup.bash
+timeout 10 ros2 topic hz /iwr/raw_frames
+</code></pre></div>
+
+      <div class="footer-nav">
+<a href="index.html"><span class="dir">上一页</span>平台概览</a>
+<a href="tros.html"><span class="dir">下一页</span>TogetheROS / xros</a>
+</div>
+
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 本套 ROS 讲解以仓库源码与部署脚本为准</p>
+    </main>
+  </div>
+</body>
+</html>

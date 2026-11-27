@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>小车本体架构 · 嵌吧！兄弟</title>
+  <link rel="stylesheet" href="../../assets/site.css?v=20261118a" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="请回首页用 ⌘K 搜索">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>嵌入式知识</h4>
+      <nav>
+        <a href="../../embedded/index.html">总览</a>
+      </nav>
+      <h4>模块应用</h4>
+      <nav>
+        <a href="../../embedded/apps/index.html">模块应用总览</a>
+        <a href="../../embedded/apps/ros.html">ROS 基础知识</a>
+        <a href="../../embedded/apps/ros-nav.html" class="branch">导航包</a>
+        <a href="../../embedded/apps/ros-nav-tf.html" class="branch branch2">把车接进 TF</a>
+        <a href="../../embedded/apps/ros-nav-map.html" class="branch branch2">建图与地图文件</a>
+        <a href="../../embedded/apps/ros-nav-run.html" class="branch branch2">拉起导航与排错</a>
+        <a href="../../embedded/apps/ros-nav-sim.html" class="branch branch2">用虚拟车学习</a>
+        <a href="../../embedded/apps/ros-nav-control.html" class="branch branch2">规划与运控</a>
+        <a href="../../embedded/apps/ros-nav-arch.html" class="branch branch2 active">小车本体架构</a>
+        <a href="../../embedded/apps/qt.html">Qt</a>
+        <a href="../../embedded/apps/av.html">音视频知识</a>
+        <a href="../../embedded/apps/yolo.html">YOLO 相关</a>
+      </nav>
+      <h4>驱动</h4>
+      <nav>
+        <a href="../../embedded/drivers/index.html">驱动总览</a>
+        <a href="../../embedded/drivers/wifi.html">WiFi 驱动</a>
+        <a href="../../embedded/drivers/bluetooth.html">蓝牙驱动</a>
+        <a href="../../embedded/drivers/camera.html" class="branch">摄像头驱动</a>
+        <a href="../../embedded/drivers/camera-dts.html" class="branch branch2">把 Sensor 写进设备树</a>
+        <a href="../../embedded/drivers/camera-sensor.html" class="branch branch2">Sensor 子设备驱动</a>
+        <a href="../../embedded/drivers/camera-run.html" class="branch branch2">拉起出图与排错</a>
+        <a href="../../embedded/drivers/imu.html">IMU 驱动</a>
+        <a href="../../embedded/drivers/display.html">屏幕驱动</a>
+      </nav>
+      <h4>ISP</h4>
+      <nav>
+        <a href="../../embedded/isp/index.html">ISP 总览</a>
+        <a href="../../embedded/isp/calibration.html">基础标定</a>
+        <a href="../../embedded/isp/pipeline.html">流程</a>
+        <a href="../../embedded/isp/algorithms.html">内部转换算法</a>
+      </nav>
+      <h4>电机控制</h4>
+      <nav>
+        <a href="../../embedded/motor/index.html">电机控制</a>
+      </nav>
+      <h4>分类</h4>
+      <nav>
+        <a href="../../index.html">嵌吧！兄弟首页</a>
+        <a href="../../embedded/index.html">嵌入式知识</a>
+        <a href="../../projects/index.html">项目</a>
+        <a href="../../mechanics/index.html">机械</a>
+        <a href="../../models/index.html">AI模型</a>
+      </nav>
+    </aside>
+    <main class="content content-map">
+      <div class="page-head">
+        <span class="badge">AGV 仿真 · 车上 ROS</span>
+        <h1>小车本体架构</h1>
+        <p>这一页讲当前这套小车本体上的 ROS 架构：传感器数据怎么变成位姿，任务怎么被调度、规划和跟线，最后怎样执行完。节点、话题、QoS 的细表仍在 <a href="ros.html">ROS 基础知识</a>；官方 Nav2 全栈名词仍在 <a href="ros-nav.html">导航包</a>。这里只收车上真正用到的关键名词。</p>
+      </div>
+
+      <div class="learn-box">
+        <div class="learn-title">先定调</div>
+        <p>这辆仿真车不用官方全局规划器，也不启动官方 <code>bt_navigator</code>。路径由网页规划器在绘制路网上用 Dijkstra（<span class="ipa" lang="en-fonipa">/daɪkˈstrə/</span>）计算；车上用自写的行为树编排；真正开车的是 Nav2 的 FollowPath 动作，加上官方 C++ 控制器 Regulated Pure Pursuit。感知融合在 <code>qr_localizer</code> 里，不在 Nav2 里。</p>
+      </div>
+      <p>导航包：<a href="ros-nav.html">总览</a> → <a href="ros-nav-control.html">规划与运控</a> → <span class="path-now">小车本体架构</span></p>
+
+      <div class="mindmap-panel" id="flow">
+        <div class="mm-bar">
+          <strong>从传感器到任务完成</strong>
+          <span>按 1 到 6 的顺序读；点击分支可跳到对应名词。</span>
+        </div>
+        <div class="mindmap-scroll">
+          <svg class="mindmap" viewBox="0 0 1080 820" xmlns="http://www.w3.org/2000/svg" aria-label="从传感器到任务完成的思维导图">
+  <circle class="mm-core-glow" cx="540" cy="410" r="90"/>
+  <a href="#flow">
+    <title>从传感器到任务完成</title>
+    <rect class="mm-core-bg" x="430" y="368" width="220" height="84" rx="42"/>
+    <text class="mm-core-t" x="540" y="405" text-anchor="middle">小车执行任务</text>
+    <text class="mm-core-s" x="540" y="426" text-anchor="middle">传感器 → 完成</text>
+  </a>
+
+  <a href="#sense">
+    <title>1 传感器</title>
+    <path class="mm-line" d="M 440 410 C 430 410, 430 130, 420 130"/>
+    <path class="mm-line mm-child" d="M 250 130 C 236 130, 236 96, 222 96"/>
+    <path class="mm-line mm-child" d="M 250 130 C 236 130, 236 130, 222 130"/>
+    <path class="mm-line mm-child" d="M 250 130 C 236 130, 236 164, 222 164"/>
+    <rect class="mm-main" x="250" y="105" width="170" height="50" rx="12"/>
+    <text class="mm-title" x="335" y="122" text-anchor="middle">1 传感器</text>
+    <text class="mm-en" x="335" y="140" text-anchor="middle">sensors</text>
+    <rect class="mm-kid" x="28" y="82" width="194" height="28" rx="8"/>
+    <text class="mm-kid-t" x="125" y="100" text-anchor="middle">朝下扫码相机</text>
+    <rect class="mm-kid" x="28" y="116" width="194" height="28" rx="8"/>
+    <text class="mm-kid-t" x="125" y="134" text-anchor="middle">轮式里程计</text>
+    <rect class="mm-kid" x="28" y="150" width="194" height="28" rx="8"/>
+    <text class="mm-kid-t" x="125" y="168" text-anchor="middle">前方激光</text>
+  </a>
+
+  <a href="#fusion">
+    <title>2 感知融合</title>
+    <path class="mm-line" d="M 640 410 C 650 410, 650 130, 660 130"/>
+    <path class="mm-line mm-child" d="M 830 130 C 844 130, 844 96, 858 96"/>
+    <path class="mm-line mm-child" d="M 830 130 C 844 130, 844 130, 858 130"/>
+    <path class="mm-line mm-child" d="M 830 130 C 844 130, 844 164, 858 164"/>
+    <rect class="mm-main" x="660" y="105" width="170" height="50" rx="12"/>
+    <text class="mm-title" x="745" y="122" text-anchor="middle">2 感知融合</text>
+    <text class="mm-en" x="745" y="140" text-anchor="middle">sensor fusion</text>
+    <rect class="mm-kid" x="858" y="82" width="200" height="28" rx="8"/>
+    <text class="mm-kid-t" x="958" y="100" text-anchor="middle">扫到码：二维码定位</text>
+    <rect class="mm-kid" x="858" y="116" width="200" height="28" rx="8"/>
+    <text class="mm-kid-t" x="958" y="134" text-anchor="middle">看不到码：里程计顶着</text>
+    <rect class="mm-kid" x="858" y="150" width="200" height="28" rx="8"/>
+    <text class="mm-kid-t" x="958" y="168" text-anchor="middle">发布 TF map→odom</text>
+  </a>
+
+  <a href="#schedule">
+    <title>3 任务调度</title>
+    <path class="mm-line" d="M 650 410 C 660 410, 660 280, 670 280"/>
+    <path class="mm-line mm-child" d="M 840 280 C 854 280, 854 256, 868 256"/>
+    <path class="mm-line mm-child" d="M 840 280 C 854 280, 854 304, 868 304"/>
+    <rect class="mm-main" x="670" y="255" width="170" height="50" rx="12"/>
+    <text class="mm-title" x="755" y="272" text-anchor="middle">3 任务调度</text>
+    <text class="mm-en" x="755" y="290" text-anchor="middle">scheduling</text>
+    <rect class="mm-kid" x="868" y="242" width="190" height="28" rx="8"/>
+    <text class="mm-kid-t" x="963" y="260" text-anchor="middle">从哪点到哪点</text>
+    <rect class="mm-kid" x="868" y="290" width="190" height="28" rx="8"/>
+    <text class="mm-kid-t" x="963" y="308" text-anchor="middle">点击「让车走」</text>
+  </a>
+
+  <a href="#plan">
+    <title>4 路网规划</title>
+    <path class="mm-line" d="M 640 410 C 650 410, 650 560, 660 560"/>
+    <path class="mm-line mm-child" d="M 830 560 C 844 560, 844 526, 858 526"/>
+    <path class="mm-line mm-child" d="M 830 560 C 844 560, 844 560, 858 560"/>
+    <path class="mm-line mm-child" d="M 830 560 C 844 560, 844 594, 858 594"/>
+    <rect class="mm-main" x="660" y="535" width="170" height="50" rx="12"/>
+    <text class="mm-title" x="745" y="552" text-anchor="middle">4 路网规划</text>
+    <text class="mm-en" x="745" y="570" text-anchor="middle">planning</text>
+    <rect class="mm-kid" x="858" y="512" width="200" height="28" rx="8"/>
+    <text class="mm-kid-t" x="958" y="530" text-anchor="middle">网页 Dijkstra</text>
+    <rect class="mm-kid" x="858" y="546" width="200" height="28" rx="8"/>
+    <text class="mm-kid-t" x="958" y="564" text-anchor="middle">只走绘制导引线</text>
+    <rect class="mm-kid" x="858" y="580" width="200" height="28" rx="8"/>
+    <text class="mm-kid-t" x="958" y="598" text-anchor="middle">已确认的封路</text>
+  </a>
+
+  <a href="#bt">
+    <title>5 行为树</title>
+    <path class="mm-line" d="M 440 410 C 430 410, 430 700, 420 700"/>
+    <path class="mm-line mm-child" d="M 250 700 C 236 700, 236 666, 222 666"/>
+    <path class="mm-line mm-child" d="M 250 700 C 236 700, 236 700, 222 700"/>
+    <path class="mm-line mm-child" d="M 250 700 C 236 700, 236 734, 222 734"/>
+    <rect class="mm-main" x="250" y="675" width="170" height="50" rx="12"/>
+    <text class="mm-title" x="335" y="692" text-anchor="middle">5 行为树</text>
+    <text class="mm-en" x="335" y="710" text-anchor="middle">behavior tree</text>
+    <rect class="mm-kid" x="28" y="652" width="194" height="28" rx="8"/>
+    <text class="mm-kid-t" x="125" y="670" text-anchor="middle">跟线 FollowPath</text>
+    <rect class="mm-kid" x="28" y="686" width="194" height="28" rx="8"/>
+    <text class="mm-kid-t" x="125" y="704" text-anchor="middle">障碍封路并重规划</text>
+    <rect class="mm-kid" x="28" y="720" width="194" height="28" rx="8"/>
+    <text class="mm-kid-t" x="125" y="738" text-anchor="middle">到达或无路上报</text>
+  </a>
+
+  <a href="#control">
+    <title>6 运控执行</title>
+    <path class="mm-line" d="M 430 410 C 420 410, 420 300, 410 300"/>
+    <path class="mm-line mm-child" d="M 240 300 C 226 300, 226 266, 212 266"/>
+    <path class="mm-line mm-child" d="M 240 300 C 226 300, 226 300, 212 300"/>
+    <path class="mm-line mm-child" d="M 240 300 C 226 300, 226 334, 212 334"/>
+    <rect class="mm-main" x="240" y="275" width="170" height="50" rx="12"/>
+    <text class="mm-title" x="325" y="292" text-anchor="middle">6 运控执行</text>
+    <text class="mm-en" x="325" y="310" text-anchor="middle">control</text>
+    <rect class="mm-kid" x="18" y="252" width="194" height="28" rx="8"/>
+    <text class="mm-kid-t" x="115" y="270" text-anchor="middle">控制器 RPP</text>
+    <rect class="mm-kid" x="18" y="286" width="194" height="28" rx="8"/>
+    <text class="mm-kid-t" x="115" y="304" text-anchor="middle">发出 /cmd_vel</text>
+    <rect class="mm-kid" x="18" y="320" width="194" height="28" rx="8"/>
+    <text class="mm-kid-t" x="115" y="338" text-anchor="middle">底盘执行到位</text>
+  </a>
+          </svg>
+        </div>
+      </div>
+
+      <p class="ipa-note">音标用国际音标（IPA <span class="ipa" lang="en-fonipa">/ˌaɪ piː ˈeɪ/</span>），按英语里常见读法标注。下面按流程分组，只保留车上常用的词；通信基础的完整表见 <a href="ros.html">ROS 基础知识</a>。</p>
+
+      <h2 id="comm">通信：节点之间怎么把数据送出去</h2>
+      <p>车上各个程序都是节点（node <span class="ipa" lang="en-fonipa">/nəʊd/</span>）。它们不靠直接互调函数，而是走 ROS 2 下面的 DDS。同一辆车通常只用一个域，激光可以丢几帧，跟线指令一般要可靠送达，这就是 QoS 要管的事。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>中文</th><th>英文 / 符号</th><th class="col-ipa">音标</th><th>在这辆车上</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>数据分发服务</td><td><code>DDS</code>（Data Distribution Service）</td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌdiː diː ˈes/；Data Distribution Service /ˈdeɪtə ˌdɪstrɪˈbjuːʃən ˈsɜːvɪs/</span></td><td>ROS 2 真正传话题、服务、动作的那一层。节点要先通过它互相发现，再传数据。</td></tr>
+            <tr><td>域</td><td><code>ROS_DOMAIN_ID</code>（domain）</td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/rɒs dəˈmeɪn aɪ ˈdiː/；domain /dəˈmeɪn/</span></td><td>同一个域才互相看得见。一辆车上通常只用一个域号，不要把定位和跟线拆到两个域里。</td></tr>
+            <tr><td>服务质量</td><td><code>QoS</code>（Quality of Service）</td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌkjuː əʊ ˈes/；Quality of Service /ˈkwɒləti əv ˈsɜːvɪs/</span></td><td>约定能不能丢、要不要补历史、队列留几条。激光可以丢几帧；FollowPath 这类指令一般要可靠。</td></tr>
+            <tr><td>话题</td><td><code>topic</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈtɒpɪk/</span></td><td>持续流动的数据通道，比如扫码图像、位姿、激光。多个节点可以同时听。</td></tr>
+            <tr><td>动作</td><td><code>action</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈækʃən/</span></td><td>会跑一段时间、过程中能反馈、也能取消的任务接口。这辆车跟线用的就是 FollowPath 动作，不是一次性的服务调用。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="sense">1. 传感器：原始数据从哪来</h2>
+      <p>感知（perception <span class="ipa" lang="en-fonipa">/pəˈsepʃən/</span>）先从传感器把原始数据收进来。这辆车上主要是三类：朝下扫码相机看地面码，轮式里程计给出相对位移和航向，前方激光（以及深度相机）用来确认障碍。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>中文</th><th>英文 / 符号</th><th class="col-ipa">音标</th><th>在这辆车上</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>感知</td><td><code>perception</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/pəˈsepʃən/</span></td><td>把相机、激光、里程计等传感器数据收进来，供后面的融合和避障使用。它本身还不是最终定位。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="fusion">2. 感知融合：算出车在哪</h2>
+      <p>感知融合（sensor fusion <span class="ipa" lang="en-fonipa">/ˈsensə ˈfjuːʒən/</span>）把多种传感器拼成一个全局位姿。这辆车上它不在官方 Nav2 包里，而在 <code>agv_qr_sim</code> 的 <code>qr_localizer</code>：看到地面码就用二维码定位；超过约 1 秒看不到码，就用轮式里程计顶着航向。主要产物是 TF 里的 <code>map → odom</code>，以及 <code>/qr_localizer/pose</code>、<code>/qr_localizer/mode</code>。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>中文</th><th>英文 / 符号</th><th class="col-ipa">音标</th><th>在这辆车上</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>感知融合</td><td><code>sensor fusion</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈsensə ˈfjuːʒən/</span></td><td>把扫码、里程计等输入合成一个位姿。职责上可以单独成包，这里是 <code>qr_localizer</code> 这个节点。</td></tr>
+            <tr><td>定位</td><td><code>localization</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌləʊkəlaɪˈzeɪʃən/</span></td><td>回答「车现在在地图的哪里、朝哪」。这辆车不用 AMCL，由 <code>qr_localizer</code> 负责。</td></tr>
+            <tr><td>坐标变换</td><td><code>tf</code> / <code>tf2</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌtiː ˈef/；tf2 /ˌtiː ef ˈtuː/</span></td><td>常用链是 <code>map → odom → base_footprint</code>。规划、跟线、监控都靠它把坐标说清楚。</td></tr>
+            <tr><td>里程计</td><td><code>odometry</code>（<code>odom</code>）</td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ɒˈdɒmɪtri/；odom /ˈəʊdɒm/</span></td><td>轮子滚出来的相对运动，时间长了会漂。看不到码时用它顶着，再扫到码就把全局位置拉回。</td></tr>
+            <tr><td>同时定位与建图</td><td><code>SLAM</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/slæm/</span></td><td>本车里 <code>slam_toolbox</code> 仍在跑，但默认不参与 <code>map → odom</code> 的航向更新，只作备用。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="schedule">3. 任务调度：从哪点到哪点</h2>
+      <p>调度（scheduling <span class="ipa" lang="en-fonipa">/ˈʃedjuːlɪŋ/</span>）决定任务：从哪个点到哪个点、什么时候走。在监控页点「让车走」，就是把这个任务交给后面的规划和行为树。多车路口交管也属于调度，当前仿真还没有做到这一层。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>中文</th><th>英文 / 符号</th><th class="col-ipa">音标</th><th>在这辆车上</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>调度</td><td><code>scheduling</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈʃedjuːlɪŋ/</span></td><td>管「去哪、何时去」，不是管路上怎么走。网页上的起点码、终点码和「让车走」就是这一层。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="plan">4. 路网规划：这两点之间怎么走</h2>
+      <p>规划（planning <span class="ipa" lang="en-fonipa">/ˈplænɪŋ/</span>）回答「怎么过去」。这辆车的规划器写在网页里，语言是 JavaScript，在你画的导引线上做 Dijkstra，不走官方 <code>planner_server</code> / NavFn。车必须贴着绘制路网走，可以封路后重规划，但不能脱离轨迹。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>中文</th><th>英文 / 符号</th><th class="col-ipa">音标</th><th>在这辆车上</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>规划</td><td><code>planning</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈplænɪŋ/</span></td><td>在绘制路网上算出一条可走路径。靠近约 1 米内并由传感器确认障碍后，才会把那段路封掉再改线。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="bt">5. 行为树：按什么顺序去做</h2>
+      <p>行为树（Behavior Tree <span class="ipa" lang="en-fonipa">/bɪˈheɪvjə triː/</span>）负责编排：先规划，再跟线；传感器确认障碍就封路重规划；跟线失败就恢复；没有别的路就停车上报。这辆车用的是自写的 <code>RouteBehaviorTree</code>（Python，在 <code>web_route_follower.py</code> 里），不是官方 BehaviorTree.CPP，也没有启动 <code>bt_navigator</code>。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>中文</th><th>英文 / 符号</th><th class="col-ipa">音标</th><th>在这辆车上</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>行为树</td><td><code>Behavior Tree</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/bɪˈheɪvjə triː/</span></td><td>节点包括：空闲、路网规划、跟线、障碍封路、重规划、恢复、无路可走、到达终点。监控页上的「调度节点」显示的就是当前走到哪一步。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="control">6. 运控执行：把路径变成轮子转动</h2>
+      <p>路径算出来之后，行为树向 Nav2 的 <code>controller_server</code> 发送 FollowPath（<span class="ipa" lang="en-fonipa">/ˈfɒləʊ pɑːθ/</span>）动作。控制器（controller <span class="ipa" lang="en-fonipa">/kənˈtrəʊlə/</span>）是官方 C++ 包里的 Regulated Pure Pursuit，沿着这条路径算出速度，发到 <code>/cmd_vel</code>，由底盘执行。局部代价地图主要给前方障碍确认用，不负责另找一条自由空间里的路。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>中文</th><th>英文 / 符号</th><th class="col-ipa">音标</th><th>在这辆车上</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>跟随路径</td><td><code>FollowPath</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈfɒləʊ pɑːθ/</span></td><td>Nav2 的跟线动作：把整条路径交给控制器，过程中可反馈、可取消。这辆车用它跟网页算出的路，而不是用 NavigateToPose 再规划一次。</td></tr>
+            <tr><td>控制器</td><td><code>controller</code>（Regulated Pure Pursuit）</td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/kənˈtrəʊlə/；Regulated Pure Pursuit /ˈreɡjʊleɪtɪd pjʊə pəˈsjuːt/</span></td><td>按当前位姿和路径算出线速度、角速度，尽量贴线行驶并在终点停稳。</td></tr>
+            <tr><td>代价地图</td><td><code>costmap</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈkɒstmæp/</span></td><td>本车主要用局部代价地图和车头激光锥确认前方障碍。确认后由行为树封路、交回网页路网重规划，不用官方全局规划器另找路。</td></tr>
+            <tr><td>速度指令</td><td><code>/cmd_vel</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/kəˈmɑːnd vəˈlɒsəti/</span></td><td>控制器最终发给底盘的 <code>geometry_msgs/msg/Twist</code>，车轮按它转动。任务完成，就是跟线到达终点并停稳；若路网走不通，则停车上报。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout tip"><span class="label">读完可以这样记</span>
+        <p>传感器给数据，融合给出「车在哪」，调度给出「去哪」，规划给出「怎么走」，行为树决定「下一步做什么」，控制器把路径变成 <code>/cmd_vel</code>。这六步串起来，就是这辆车从感知到执行完任务的全过程。</p>
+      </div>
+
+      <p><a href="ros-nav-control.html">← 上一页：规划与运控</a> · <a href="ros-nav.html">回到导航包总览</a> · <a href="ros.html">ROS 基础知识</a></p>
+      <p class="site-foot">嵌吧！兄弟 · 嵌入式知识 · 项目 · 机械 · AI 模型 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>用虚拟车学习 · 嵌吧！兄弟</title>
+  <link rel="stylesheet" href="../../assets/site.css?v=20261116a" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="请回首页用 ⌘K 搜索">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>嵌入式知识</h4>
+      <nav>
+        <a href="../../embedded/index.html">总览</a>
+      </nav>
+      <h4>模块应用</h4>
+      <nav>
+        <a href="../../embedded/apps/index.html">模块应用总览</a>
+        <a href="../../embedded/apps/ros.html">ROS 基础知识</a>
+        <a href="../../embedded/apps/ros-nav.html" class="branch">导航包</a>
+        <a href="../../embedded/apps/ros-nav-tf.html" class="branch branch2">把车接进 TF</a>
+        <a href="../../embedded/apps/ros-nav-map.html" class="branch branch2">建图与地图文件</a>
+        <a href="../../embedded/apps/ros-nav-run.html" class="branch branch2">拉起导航与排错</a>
+        <a href="../../embedded/apps/ros-nav-sim.html" class="branch branch2 active">用虚拟车学习</a>
+        <a href="../../embedded/apps/ros-nav-control.html" class="branch branch2">规划与运控</a>
+        <a href="../../embedded/apps/ros-nav-arch.html" class="branch branch2">小车本体架构</a>
+        <a href="../../embedded/apps/qt.html">Qt</a>
+        <a href="../../embedded/apps/av.html">音视频知识</a>
+        <a href="../../embedded/apps/yolo.html">YOLO 相关</a>
+      </nav>
+      <h4>驱动</h4>
+      <nav>
+        <a href="../../embedded/drivers/index.html">驱动总览</a>
+        <a href="../../embedded/drivers/wifi.html">WiFi 驱动</a>
+        <a href="../../embedded/drivers/bluetooth.html">蓝牙驱动</a>
+        <a href="../../embedded/drivers/camera.html" class="branch">摄像头驱动</a>
+        <a href="../../embedded/drivers/camera-dts.html" class="branch branch2">把 Sensor 写进设备树</a>
+        <a href="../../embedded/drivers/camera-sensor.html" class="branch branch2">Sensor 子设备驱动</a>
+        <a href="../../embedded/drivers/camera-run.html" class="branch branch2">拉起出图与排错</a>
+        <a href="../../embedded/drivers/imu.html">IMU 驱动</a>
+        <a href="../../embedded/drivers/display.html">屏幕驱动</a>
+      </nav>
+      <h4>ISP</h4>
+      <nav>
+        <a href="../../embedded/isp/index.html">ISP 总览</a>
+        <a href="../../embedded/isp/calibration.html">基础标定</a>
+        <a href="../../embedded/isp/pipeline.html">流程</a>
+        <a href="../../embedded/isp/algorithms.html">内部转换算法</a>
+      </nav>
+      <h4>电机控制</h4>
+      <nav>
+        <a href="../../embedded/motor/index.html">电机控制</a>
+      </nav>
+      <h4>分类</h4>
+      <nav>
+        <a href="../../index.html">嵌吧！兄弟首页</a>
+        <a href="../../embedded/index.html">嵌入式知识</a>
+        <a href="../../projects/index.html">项目</a>
+        <a href="../../mechanics/index.html">机械</a>
+        <a href="../../models/index.html">AI模型</a>
+      </nav>
+    </aside>
+    <main class="content content-map">
+      <div class="page-head">
+        <span class="badge">Nav2 仿真 · WSL Jazzy</span>
+        <h1>用虚拟车学习</h1>
+        <p>在电脑的 WSL 里拉起一台差速移动机器人，用官方 TurtleBot3 仿真来练 Nav2（<span class="ipa" lang="en-fonipa">/næv ˈtuː/</span>）。仿真器是现代 Gazebo（<span class="ipa" lang="en-fonipa">/ɡəˈzɑːbəʊ/</span>，Harmonic，命令是 <code>gz sim</code>），不是旧的 Gazebo Classic。</p>
+      </div>
+      <p>仿真学习：<a href="ros-nav.html">总览</a> → <span class="path-now">用虚拟车学习</span> → <a href="ros-nav-control.html">规划与运控</a></p>
+
+      <div class="learn-box">
+        <div class="learn-title">先定调</div>
+        <p>这是在电脑上学习 Nav2，不是在机器人板上跑。不要以为板端已经装了这一套。</p>
+        <p>电脑 WSL 里的仿真是 ROS 2 Jazzy（<span class="ipa" lang="en-fonipa">/ˈdʒæzi/</span>）。知识库里导航概念仍按 Humble（<span class="ipa" lang="en-fonipa">/ˈhʌmbəl/</span>）讲，规划和运控的接口是对得上的。Humble 不能正式装在 Ubuntu 24.04 上，不要把两个发行版混装在同一套 24.04 里。</p>
+        <p>用虚拟车，是为了先不必接真车，也能把坐标变换 TF（<span class="ipa" lang="en-fonipa">/tiː ˈef/</span>）、地图、定位、发目标和速度指令 <code>/cmd_vel</code> 这条链走一遍。总览里的入门三步——<a href="ros-nav-tf.html">把车接进 TF</a>、<a href="ros-nav-map.html">建图与地图文件</a>、<a href="ros-nav-run.html">拉起导航与排错</a>——仍是概念路径；仿真世界已经带了车和地图，可以对照着练。</p>
+      </div>
+
+      <div class="term-box" id="vocab">
+        <div class="learn-title">本页术语 · 读音与意思</div>
+        <p class="ipa-note">音标用国际音标（IPA <span class="ipa" lang="en-fonipa">/ˌaɪ piː ˈeɪ/</span>）。能当单词读的就按单词标；缩写若是逐字母读，就按字母标。下面按英语里常见读法标注，方便对照着念。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>术语</th><th>音标</th><th>意思</th></tr>
+            </thead>
+            <tbody>
+            <tr><td><code>Jazzy</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈdʒæzi/</span></td><td>ROS 2 的一个发行版。这套电脑仿真装的就是它。</td></tr>
+            <tr><td><code>Humble</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈhʌmbəl/</span></td><td>知识库概念页使用的发行版。不要在这套 Ubuntu 24.04 上再装一份。</td></tr>
+            <tr><td><code>Gazebo</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ɡəˈzɑːbəʊ/</span></td><td>仿真器。这里是现代的 Harmonic，进程名是 <code>gz sim</code>，不是 Gazebo Classic。</td></tr>
+            <tr><td><code>Nav2</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/næv ˈtuː/</span></td><td>Navigation 2，要练习的导航栈。</td></tr>
+            <tr><td><code>RViz</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ɑː ˈvɪz/</span></td><td>可视化工具。在这里设初始位姿、发导航目标，并查看地图和车。</td></tr>
+            <tr><td><code>AMCL</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌeɪ em siː ˈel/</span></td><td>定位节点。先要在 RViz 里给一个大致正确的初始位姿，它才会把车对到地图上。</td></tr>
+            <tr><td><code>TF</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/tiː ˈef/</span></td><td>坐标变换。设好初始位姿之后，才会有完整的 <code>map → odom → base_link</code>。</td></tr>
+            <tr><td><code>cmd_vel</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/kəˈmɑːnd vəˈlɒsəti/</span></td><td>速度指令。导航栈算完后发给仿真里的差速底盘。</td></tr>
+            <tr><td><code>bringup</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈbrɪŋʌp/</span></td><td>把整栈拉起来。这里用的是官方 <code>nav2_bringup</code> 的仿真启动文件。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2 id="env">这套环境已经在电脑上</h2>
+      <p>环境在 WSL2 的 Ubuntu 24.04 LTS 里，方便使用的登录用户是 <code>ubuntu</code>（uid 1000，家目录 <code>/home/ubuntu</code>）。ROS 2 Jazzy 桌面版已经装在 <code>/opt/ros/jazzy</code>。<code>~/.bashrc</code> 里也已经 <code>source /opt/ros/jazzy/setup.bash</code>（标记注释是 <code>nav2-sim (qianba)</code>），新开的终端会自动认识 Jazzy。</p>
+      <p>图形窗口走 WSLg，<code>DISPLAY=:0</code>。下面这些包已经从清华 ROS 源装好，主路径不是再跑一遍安装，而是直接启动。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>已安装的包</th><th>版本</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>ros-jazzy-navigation2</code></td><td>1.3.13-1noble.20260921.033624</td></tr>
+            <tr><td><code>ros-jazzy-nav2-bringup</code></td><td>1.3.13-1noble.20261006.042503</td></tr>
+            <tr><td><code>ros-jazzy-nav2-minimal-tb3-sim</code></td><td>1.0.1-1noble.20261006.041307</td></tr>
+            <tr><td><code>ros-jazzy-nav2-minimal-tb4-sim</code></td><td>1.0.1-1noble.20261006.041301</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>学习路径用的是 TurtleBot3 这一套。TurtleBot4 的仿真包是跟着通配安装进来的，入门先不要去启动它。</p>
+      <p>当时用的官方安装命令如下，只作备查。官方说明在 <a href="https://docs.nav2.org/jazzy/getting_started/quickstart/quickstart/">Nav2 Jazzy Quickstart</a>。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">当时用过的安装命令（已装好，不必再作为主路径）</span></div>
+        <pre><code><span class="comment"># 从清华 ROS 源安装导航栈、官方 bringup，以及最小 TurtleBot 仿真包</span>
+sudo apt install ros-jazzy-navigation2 ros-jazzy-nav2-bringup "ros-jazzy-nav2-minimal-tb*"</code></pre>
+      </div>
+      <div class="callout note"><span class="label">不要沿用 Classic 的旧步骤</span>
+        <p>不要为这条 Jazzy 路径去安装 <code>ros-jazzy-turtlebot3-gazebo</code>，也不要去设 <code>TURTLEBOT3_MODEL</code> 或 <code>GAZEBO_MODEL_PATH</code>。那是 Gazebo Classic、以及 Iron 及更早发行版的做法。</p>
+      </div>
+
+      <h2 id="start">怎么启动</h2>
+      <p>以后在 WSL 终端里，用 <code>ubuntu</code> 用户执行下面的脚本即可。它和 <code>/home/ubuntu/nav2_sim/start_tb3.sh</code> 是同一个文件：</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">以后就用这条</span></div>
+        <pre><code><span class="comment"># 在 WSL 终端里，以 ubuntu 用户启动官方 TurtleBot3 仿真</span>
+~/nav2_sim/start_tb3.sh</code></pre>
+      </div>
+      <p>脚本会先 <code>source</code> Jazzy，再设置 <code>DISPLAY=:0</code>、<code>WAYLAND_DISPLAY=wayland-0</code>、<code>QT_QPA_PLATFORM=xcb</code>，然后执行下面这条官方启动命令。<code>headless</code> 默认是 <code>true</code>，必须写成 <code>False</code>，才会弹出 Gazebo 的三维窗口：</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">官方启动命令（Jazzy）</span></div>
+        <pre><code><span class="comment"># 让当前终端认识 ROS 2 Jazzy</span>
+source /opt/ros/jazzy/setup.bash
+
+<span class="comment"># 官方仿真启动；headless 必须为 False，才会弹出 Gazebo 三维窗口</span>
+ros2 launch nav2_bringup tb3_simulation_launch.py headless:=False</code></pre>
+      </div>
+      <p>要停下来时，在这个终端里按 Ctrl+C。这套环境已经在这台电脑上成功拉起过：会看到 <code>gz sim -r -s</code>（仿真服务）、<code>gz sim -v4 -g</code>（Gazebo 图形）以及使用 <code>nav2_default_view.rviz</code> 的 <code>rviz2</code>。</p>
+      <p>起来的节点里包括 <code>/planner_server</code>、<code>/controller_server</code>、<code>/amcl</code>、<code>/map_server</code>、<code>/bt_navigator</code>、<code>/velocity_smoother</code>、<code>/collision_monitor</code>、<code>/ros_gz_bridge</code>、<code>/robot_state_publisher</code>、<code>/rviz</code>。官方 bringup 还会同时拉起 <code>/route_server</code> 和 <code>/docking_server</code>，入门先不用沿着它们学，留到以后。</p>
+
+      <h2 id="drive">怎么在 RViz 里让车走</h2>
+      <ol class="steps">
+        <li>
+          <strong>先看 Gazebo 里的车</strong>
+          分清它实际停在什么位置、车头朝哪。后面在地图上对位姿时，要对的是这个位置，不是随便点一个。
+        </li>
+        <li>
+          <strong>在 RViz 里设初始位姿</strong>
+          点击 <code>2D Pose Estimate</code>，在地图上对应的位置按下并拖出朝向。这一步是给 AMCL 一个起始估计。
+        </li>
+        <li>
+          <strong>再发导航目标</strong>
+          点击 Navigation2 Goal（界面上的 Nav2 Goal 按钮），在地图空闲处点一个位姿。行为树收到的就是动作 <code>NavigateToPose</code>（<span class="ipa" lang="en-fonipa">/ˈnævɪɡeɪt tə pəʊz/</span>）。
+        </li>
+      </ol>
+      <div class="callout tip"><span class="label">这些提示在设初始位姿前是正常的</span>
+        <p>还没点 <code>2D Pose Estimate</code> 时，AMCL 会提示 <code>Please set the initial pose</code>；全局代价地图也会在等 <code>base_link</code> 到 <code>map</code> 的变换，因为这时 <code>map</code> 这个坐标系还不存在。这两条不要当成启动失败。</p>
+      </div>
+      <p>设好初始位姿之后，再看车会不会跟着目标走。规划器和控制器具体怎么分工，见下一页 <a href="ros-nav-control.html">规划与运控</a>。仿真里还常见 <code>/scan</code>、<code>/odom</code>、<code>/tf</code>、<code>/map</code> 和 <code>/cmd_vel</code> 这些接口，和概念页里讲的是同一套名字。</p>
+
+      <h2 id="lag">画面可能比较卡</h2>
+      <p>当前这套 WSL 里，OpenGL 走的是 Mesa llvmpipe，<code>Accelerated: no</code>，没有硬件加速。Gazebo 和 RViz 因此可能会比较卡。先这样用；不要为此去套一套未经核实的 NVIDIA 安装步骤。</p>
+
+      <h2 id="next">接下来看什么</h2>
+      <p>虚拟车能走起来之后，就去看默认的规划器和运控器，把 <code>NavigateToPose</code> 一直跟到 <code>/cmd_vel</code>。概念上若还要对照真车入门，再回到下面三步。</p>
+      <div class="cards two" style="max-width:none;">
+        <a class="card" href="ros-nav-control.html">
+          <h3>规划与运控</h3>
+          <p>看这套仿真默认的 NavFn 和 MPPI，从目标讲到速度指令。</p>
+          <div class="meta">下一页 →</div>
+        </a>
+        <a class="card" href="ros-nav.html">
+          <h3>导航包总览</h3>
+          <p>Humble 上的概念和整条链路，仿真练的就是这些。</p>
+          <div class="meta">返回 →</div>
+        </a>
+        <a class="card" href="ros-nav-tf.html">
+          <h3>把车接进 TF</h3>
+          <p>入门第一步：坐标变换是怎么接上的。</p>
+          <div class="meta">概念对照 →</div>
+        </a>
+        <a class="card" href="ros-nav-map.html">
+          <h3>建图与地图文件</h3>
+          <p>入门第二步：地图是怎么来的、文件里有什么。</p>
+          <div class="meta">概念对照 →</div>
+        </a>
+        <a class="card" href="ros-nav-run.html">
+          <h3>拉起导航与排错</h3>
+          <p>入门第三步：发目标和走不动时先查什么。</p>
+          <div class="meta">概念对照 →</div>
+        </a>
+      </div>
+      <p class="site-foot">嵌吧！兄弟 · 嵌入式知识 · 项目 · 机械 · AI 模型 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

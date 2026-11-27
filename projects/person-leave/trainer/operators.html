@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>算子是什么 · 训练师交付 · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>人物离开 · 看懂交付</h4>
+      <nav>
+                <a href="index.html">先看懂全貌</a>
+        <a href="files.html">交付文件全表</a>
+        <a href="board-push.html">板端推送与参数</a>
+        <a href="models.html">三种模型文件</a>
+        <a href="train-params.html">训练参数</a>
+        <a href="operators.html" class="active">算子是什么</a>
+        <a href="code.html">代码在干什么</a>
+        <a href="tests.html">测试图与结果</a>
+        <a href="deploy-web.html">怎么上板出网页</a>
+        <a href="train-debug.html">优化与排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 人物离开</a>
+        <a href="../../../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../../../topics/training.html">专题 · 模型训练</a>
+        <a href="../../../topics/operators.html">专题 · 算子</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>算子是什么</h1>
+        <p>把交付的算子对照表直接铺在网页上，并说明为什么要查 SDK。</p>
+      </div>
+
+<div class="learn-box"><div class="learn-title">算子是什么（超短版）</div><p>把神经网络想成流水线：图进来后，一步步做卷积、激活、拼接、缩放……<strong>每一步就是一个算子</strong>。ONNX 里本模型一共 262 步，分属 17 种。</p></div>
+
+<div class="callout tip"><span class="label">为什么你要关心它</span><p>板子 NPU 不是什么算子都能跑。转 RKNN 前要用 SDK 支持表对一下名字；名字对上了也不等于形状/属性一定过——还要真转换、真上板对照。</p></div>
+
+<h2>本模型算子与 SDK 对照表（交付 CSV 原文）</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>算子</th><th>数量</th><th>用途（人话）</th><th>SDK 2.3.2 名称表</th></tr></thead>
+<tbody><tr><td><code>Conv</code></td><td>64</td><td>卷积：提取图像特征</td><td>表内列出</td></tr><tr><td><code>Mul</code></td><td>60</td><td>乘法：逐元素乘、激活或缩放</td><td>表内列出</td></tr><tr><td><code>Sigmoid</code></td><td>58</td><td>激活：将数值映射到 0～1</td><td>表内列出</td></tr><tr><td><code>Constant</code></td><td>22</td><td>固定常量</td><td>表内列出</td></tr><tr><td><code>Concat</code></td><td>17</td><td>特征拼接</td><td>表内列出</td></tr><tr><td><code>Add</code></td><td>9</td><td>逐元素相加</td><td>表内列出</td></tr><tr><td><code>Split</code></td><td>8</td><td>拆分数据</td><td>表内列出</td></tr><tr><td><code>Reshape</code></td><td>8</td><td>改变数据形状</td><td>表内列出</td></tr><tr><td><code>MaxPool</code></td><td>3</td><td>最大池化</td><td>表内列出</td></tr><tr><td><code>Resize</code></td><td>2</td><td>缩放特征图</td><td>表内列出</td></tr><tr><td><code>Transpose</code></td><td>2</td><td>调整维度顺序</td><td>表内列出</td></tr><tr><td><code>Div</code></td><td>2</td><td>除法</td><td>表内列出</td></tr><tr><td><code>Slice</code></td><td>2</td><td>切取部分数据</td><td>表内列出</td></tr><tr><td><code>Sub</code></td><td>2</td><td>减法</td><td>表内列出</td></tr><tr><td><code>Softmax</code></td><td>1</td><td>把一组数转为归一化权重</td><td>表内列出</td></tr><tr><td><code>Shape</code></td><td>1</td><td>读取形状</td><td>表内列出</td></tr><tr><td><code>Gather</code></td><td>1</td><td>按索引取值</td><td>表内列出</td></tr></tbody></table></div>
+
+<div class="callout note"><span class="label">边界提醒（原文结论）</span><p>17 种名字都能在 2.3.2 表里找到，而且模型已在 RV1126B 跑过；但这不证明任意 opset、动态形状、属性都能用，也不证明每一步都在 NPU 上执行。NMS 不在 ONNX 里，是板端 Python 做的。</p></div>
+
+<h2>数量最多的几位</h2>
+<ol class="steps">
+  <li><strong>Conv 64</strong> — 抽特征的主力</li>
+  <li><strong>Mul 60</strong> — 逐元素乘，常和激活/缩放一起出现</li>
+  <li><strong>Sigmoid 58</strong> — 把数压到 0～1</li>
+  <li><strong>Constant 22</strong> — 图里的固定常数</li>
+  <li><strong>Concat 17</strong> — 把特征拼起来</li>
+</ol>
+
+<h2>自己怎么查兼容</h2>
+<ol class="steps">
+  <li>确认芯片是 <strong>RV1126B</strong>（不是 RV1126）、Toolkit / 运行库版本</li>
+  <li>用 ONNX 工具列出全部节点，对照 <code>05_官方SDK参考/RKNNToolKit2_OP_Support-2.3.2.md</code></li>
+  <li>再查编译器 PDF 里的形状、dtype、属性限制</li>
+  <li>真转换，留日志；失败时盯第一个挂掉的节点</li>
+  <li>上板同图对比电脑分数；用性能工具看实际跑在 NPU 还是 CPU</li>
+</ol>
+<p class="muted">代码示例 <code>07_检查算子名称.py</code> 可做名称级初筛，详见 <a href="code.html">代码在干什么</a>。</p>
+
+      <div class="footer-nav">
+        <a href="../index.html"><span class="dir">上级</span>人物离开检测</a>
+        <a href="index.html"><span class="dir">目录</span>先看懂全貌</a>
+      </div>
+      <p class="site-foot">知识库目的：让你看懂交付物与端侧链路 · 学习验证用，非正式安全产品</p>
+    </main>
+  </div>
+</body>
+</html>

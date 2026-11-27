@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>相机工作流 · 毫米波雷达 ROS · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>学习路径</h4>
+      <nav>
+        <a href="index.html">先看懂全貌</a>
+        <a href="environment.html">设备环境与参数</a>
+        <a href="camera.html" class="active">相机工作流</a>
+        <a href="radar.html">雷达 ROS 节点</a>
+        <a href="messages.html">消息与话题全表</a>
+        <a href="code.html">关键代码精读</a>
+        <a href="web.html">网页与 rosbridge</a>
+        <a href="deploy.html">构建与部署</a>
+        <a href="files.html">源码与板端文件全表</a>
+        <a href="debug.html">排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 毫米波雷达</a>
+        <a href="../../../platforms/horizon/index.html">平台 · 地平线 X3</a>
+        <a href="../../../platforms/horizon/tros.html">TogetheROS / xros</a>
+        <a href="../../../platforms/horizon/environment.html">平台环境路径</a>
+        <a href="../../person-leave/index.html">人物离开（RV1126B，不走 ROS）</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>相机工作流</h1>
+        <p>MIPI → JPEG / H.264 → 人体关键点 → ByteTrack → euro_expo_2026 → 网页。由 workflow JSON 启动 universal.launch.py。</p>
+        
+      </div>
+<div class="learn-box"><div class="learn-title">这一层在做什么</div>
+<p>相机链解决的是：从 MIPI 传感器拿到 NV12 图，分出一路 JPEG 给网页预览、一路 H.264 给录像，再跑人体关键点与跟踪，最后由 <code>euro_expo_2026</code> 做坐站、步态、离床、暴力事件等评估，经自定义 websocket 推到浏览器。整条链应由 TogetheROS 工作流 JSON 启动，让 <code>universal.launch.py</code> 一次性拉齐节点。</p>
+</div>
+<div class="callout note"><span class="label">不要直接 ros2 launch，也不要启动库存 websocket</span>
+<p>README 原文要求：从 workflow JSON 启动，不要 <code>ros2 launch euro_expo_2026 …</code>。也不要启动库存 TogetheROS <code>websocket</code>——这套栈用的是仓库内的 <code>euro_expo_2026_websocket</code>（带人体框、骨架和 Start/Stop/Reset）。原因和流程见 <a href="../../../platforms/horizon/tros.html">平台 · TogetheROS</a>。</p></div>
+
+<h2>工作流 JSON 怎么接到 launch</h2>
+<p>源文件：<code>ros_version/Euro_Expo_Pose_apps/workflows/workflow_config_pose_matching.json</code>（workflow_version 0.2.1）。StartNode 是 <code>euro_expo_2026</code>，<code>launch_file</code> 为 <code>launch/universal.launch.py</code>，默认 <code>image_size</code> 为 <code>960x544</code>。一个 <code>image_size</code> 同时决定相机分辨率、人体模型和评估像素。JSON 里的 websocket / body / ByteTrack / qrcode 节点使用 <code>empty.launch.py</code> 只负责安装包，真正进程由 universal launch 创建。</p>
+<p>页面可切换六种应用模式（JSON 描述）：violent event、bed presence、fall、rehab pose、gait、mmWave vitals。工作流启动时 <code>eval_mode</code> / <code>websocket_display_mode</code> 默认是 <code>violent_event</code>，之后由页面切换。</p>
+<h2>universal.launch.py 实际拉起谁</h2>
+<p>默认参数在 <code>euro_expo_2026/universal_params.py</code> 的 <code>DEFAULT_LAUNCH_PARAMS</code>。MIPI 默认设备名是 <code>F37</code>，输出 shared_mem。编码不用库存 encode launch 包含两次（那会让两个实例得到同一个 ROS 名），而是创建两个名字不同的 <code>hobot_codec_republish</code> 节点，参数写死在本应用的 launch 里。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>节点 / include</th><th>包</th><th>关键参数</th><th>输出</th></tr></thead>
+<tbody>
+<tr><td><code>mipi_cam</code>（include <code>mipi_cam.launch.py</code>）</td><td><code>mipi_cam</code></td><td>宽高来自 image_size；<code>mipi_io_method=shared_mem</code>；<code>mipi_video_device=F37</code></td><td><code>/hbmem_img</code>（NV12 共享内存）</td></tr>
+<tr><td><code>hobot_shm</code>（include）</td><td><code>hobot_shm</code></td><td>共享内存准备，只启动一次</td><td>—</td></tr>
+<tr><td><code>/pose_jpeg_encoder</code></td><td><code>hobot_codec</code> · <code>hobot_codec_republish</code></td><td>channel 1，nv12→jpeg，sub <code>/hbmem_img</code>，input 30 fps，output_framerate -1，jpg_quality 60</td><td><code>/image_raw/compressed</code>，给网页预览</td></tr>
+<tr><td><code>/pose_h264_encoder</code></td><td>同上，独立进程</td><td>channel 2，nv12→h264，output 30 fps，enc_qp 10</td><td><code>/img_h264</code>，给 <code>xero_video_record</code></td></tr>
+<tr><td><code>mono2d_body_detection</code></td><td><code>mono2d_body_detection</code></td><td>读 <code>/hbmem_img</code>；模型文件按宽高匹配 <code>multitask_body_head_face_hand_kps_{W}x{H}.hbm</code>，搜索 <code>/opt/xros/…/xero_sitstand/models</code>、<code>/opt/tros/…/mono2d_body_detection/config</code>、<code>/opt/xros/…/mono2d_body_detection/config</code></td><td><code>/hobot_mono2d_body_detection</code></td></tr>
+<tr><td><code>mono2d_body_detection_ref</code></td><td>同一可执行文件，另一个节点名</td><td><code>is_shared_mem_sub=0</code>，订阅 <code>/reference_image</code></td><td><code>/hobot_mono2d_body_detection_ref</code></td></tr>
+<tr><td><code>xero_bytetrack_eigen</code></td><td><code>xero_bytetrack_eigen</code>（独立仓库，不在本树）</td><td>input 原始检测；QoS best_effort；preferred_roi_type=body；track_thresh 0.20；match_thresh 0.80；track_buffer 90；min_confidence 0.25</td><td><code>/hobot_mono2d_body_detection_tracked</code></td></tr>
+<tr><td><code>euro_expo_2026</code></td><td>本包 Python 节点 <code>pose_matching_node.py</code></td><td>src_topic 默认被设成 tracked 话题；评估模式等来自 launch 参数</td><td>见消息页的 <code>/pose_match_eval/*</code></td></tr>
+<tr><td><code>euro_expo_2026_websocket</code>（include websocket.launch.py）</td><td>本仓库子包</td><td>image=<code>/image_raw/compressed</code>（mjpeg）；smart=<code>/pose_match_eval/paired_keypoints</code>（workflow 显式指定）；hud=<code>/pose_match_eval/hud</code>；cmd_namespace=<code>/pose_match_eval</code></td><td>nginx :8000 + UWS :8080</td></tr>
+<tr><td>可选 <code>xero_qrcode</code></td><td>独立包</td><td>从 JPEG 话题读图，2 fps</td><td><code>/qrcode/codes</code></td></tr>
+<tr><td>可选 <code>xero_tts</code></td><td>独立包，<code>enable_tts</code> 默认 true</td><td>input <code>/tts_text</code>；launch 里写有 XF 相关参数</td><td>语音播放</td></tr>
+</tbody>
+</table></div>
+
+<p><code>xero_bytetrack_eigen</code>、<code>xero_video_record</code>、<code>xero_qrcode</code>、<code>xero_tts</code> 的源码不在本发布树里。ByteTrack README 要求你在工作空间自行 clone。没有这些包时，<code>_include_or_skip</code> 会打印 skip 日志并跳过，不会让整个 launch 硬失败（ByteTrack 本身是直接 <code>Node(...)</code> 创建的，缺包时 launch 仍会失败）。</p>
+<h2>话题走法（运行时）</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">README 中的板端管道</span></div><pre><code>MIPI → hobot_codec JPEG → mono2d body kpts
+                     → ByteTrack → /hobot_mono2d_body_detection_tracked
+                                  → euro_expo_2026  → /pose_match_eval/hud
+                                  → euro_expo_2026_websocket → browser :8000 (WebSocket :8080)
+</code></pre></div>
+
+<p>评估节点默认订阅的源话题，在 launch 里通过 <code>eval_relay_src_topic</code> 设为 <code>/hobot_mono2d_body_detection_tracked</code>，QoS 为 best_effort。它再发布带源时间戳的 <code>/pose_match_eval/paired_keypoints</code>，供网页画骨架。Start / Stop / Reset 走话题 <code>/pose_match_eval/session_control</code>（<code>std_msgs/String</code>，命令为 start / stop / restart），旋钮走 <code>/pose_match_eval/set_params</code>。这些不是 ROS Service，就是普通订阅。</p>
+<p>会话旋钮会写到运行该 ROS 进程的用户家目录 <code>~/.config/euro_expo_2026/session_knobs.json</code>（可用参数 <code>session_knobs_file</code> 覆盖）。</p>
+<div class="callout tip"><span class="label">仓库里还有一份 rv1126b_codec_view</span>
+<p><code>E:\项目\毫米波雷达\ti(1)\ti雷达源码\rv1126b_codec_view</code> 下有 <code>hobot_codec_encode.launch.py</code> / <code>hobot_codec_decode.launch.py</code> 和一份 Rockchip <code>librockit</code> 说明。没有证据表明它属于这套 X3 运行时：X3 上的编码节点来自地平线 <code>hobot_codec</code> 包，由 <code>universal.launch.py</code> 直接创建。这份材料最多作为旁边的参考，不要写进主干线。</p></div>
+
+      <div class="footer-nav">
+<a href="environment.html"><span class="dir">上一页</span>设备环境与参数</a>
+<a href="radar.html"><span class="dir">下一页</span>雷达 ROS 节点</a>
+</div>
+
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 本套 ROS 讲解以仓库源码与部署脚本为准</p>
+    </main>
+  </div>
+</body>
+</html>

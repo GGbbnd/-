@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RV1126 · 平台 · 知识库</title>
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>RV1126</h4>
+      <nav>
+        <a href="index.html" class="active">平台概览</a>
+        <a href="deploy.html">端侧部署路径</a>
+        <a href="flash-note.html">附录：烧录速记</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../../projects/person-leave/index.html">人物离开检测</a>
+        <a href="../../topics/index.html">专题</a>
+        <a href="../index.html">平台总览</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Platform</span>
+        <h1>RV1126</h1>
+        <p>瑞芯微视觉端侧平台。NPU 走 <strong>rknpu1</strong>，模型转换用 <strong>RKNN Toolkit1</strong>（不是 Toolkit2）。当前承载项目：人物离开检测。</p>
+      </div>
+      <h2>能力摘要</h2>
+      <ul>
+        <li>NPU：rknpu1 / puma 驱动体系（full 与 mini）</li>
+        <li>视觉辅助：RGA 缩放与色空转换；MPP / RKMedia 编解码</li>
+        <li>典型部署：ONNX → Toolkit1 → <code>.rknn</code> → 板端 <code>rknn_api</code></li>
+      </ul>
+      <h2>本站文档</h2>
+      <div class="cards two">
+        <a class="card" href="deploy.html">
+          <div class="icon">署</div>
+          <h3>端侧部署路径</h3>
+          <p>从模型到板上跑通的最小路径。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+        <a class="card" href="flash-note.html">
+          <div class="icon">附</div>
+          <h3>附录：烧录速记</h3>
+          <p>MASKROM / upgrade_tool，需要刷机时再看。</p>
+          <div class="meta">附录 →</div>
+        </a>
+      </div>
+      <h2>跑在此平台上的项目</h2>
+      <div class="chip-row">
+        <a class="chip" href="../../projects/person-leave/index.html" style="color:var(--accent2);border-color:var(--border);">人物离开检测</a>
+      </div>
+      <div class="footer-nav">
+        <a href="../index.html"><span class="dir">上级</span>平台总览</a>
+        <a href="deploy.html"><span class="dir">下一页</span>端侧部署路径</a>
+      </div>
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

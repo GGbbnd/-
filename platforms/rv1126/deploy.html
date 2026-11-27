@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>端侧部署路径 · RV1126 · 知识库</title>
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>RV1126</h4>
+      <nav>
+        <a href="index.html">平台概览</a>
+        <a href="deploy.html" class="active">端侧部署路径</a>
+        <a href="flash-note.html">附录：烧录速记</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../../projects/person-leave/index.html">人物离开检测</a>
+        <a href="../../topics/index.html">专题</a>
+        <a href="../index.html">平台总览</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">RV1126</span>
+        <h1>端侧部署路径</h1>
+        <p>从「已有检测模型」到「板上跑通」的最小路径。烧录细节见附录；此处只保证链路可运行。</p>
+      </div>
+      <h2>前置假设</h2>
+      <ul>
+        <li>板子已能进系统（串口或 SSH），相机或测试视频可用。</li>
+        <li>镜像含 NPU 用户态库与内核模块（rknpu1 / puma 驱动体系）。</li>
+        <li>主机已装 <strong>RKNN Toolkit1</strong>（非 Toolkit2）。</li>
+      </ul>
+      <h2>部署步骤</h2>
+      <ol class="steps">
+        <li><strong>导出并转换模型</strong>
+          ONNX → <code>.rknn</code>（目标平台 rv1126，建议量化）。校验：Toolkit 模拟推理 vs 原框架。</li>
+        <li><strong>推送到板端</strong>
+          模型、可执行文件、配置（ROI、阈值秒数、置信度）。</li>
+        <li><strong>跑通单帧 / 视频推理</strong>
+          先只跑检测 + 画框，确认 NPU 与前处理正确。</li>
+        <li><strong>接上后处理状态机</strong>
+          区域判定 → 离开确认 → 日志 / 告警；再视需要加跟踪。</li>
+        <li><strong>接相机实时流</strong>
+          V4L2 / RKMedia；用 RGA 做 NV12→模型输入。</li>
+        <li><strong>压测与打点</strong>
+          每层耗时、误报回放集、长时间稳定性。</li>
+      </ol>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">示例 · 板端目录约定（可改）</span></div>
+        <pre><span class="prompt">$</span> tree -L 2 /userdata/apps/person_leave
+/userdata/apps/person_leave
+├── bin/person_leave_app
+├── models/person_det.rknn
+├── configs/roi.json          <span class="comment"># 监测区多边形、阈值</span>
+├── configs/runtime.yaml      <span class="comment"># 输入源、FPS、阈值</span>
+└── logs/</pre>
+      </div>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">示例 · 运行（请按你司程序名核对）</span></div>
+        <pre><span class="prompt">#</span> 视频文件冒烟
+<span class="prompt">$</span> ./person_leave_app --source /userdata/test/leave_demo.mp4 --config configs/runtime.yaml
+<span class="prompt">#</span> 相机
+<span class="prompt">$</span> ./person_leave_app --source camera:0 --config configs/runtime.yaml
+<span class="comment"># 成功标志：日志出现区域状态，离开超时后有 EVENT leave</span></pre>
+      </div>
+      <h2>驱动与运行时备忘</h2>
+      <ul>
+        <li>用户态常见路径名含 <code>linux-armhf-puma</code>（full）或 <code>puma-mini</code>。</li>
+        <li>Mini 驱动：预编译模型；Full：体积大但便于调试。</li>
+        <li>更新驱动时用户态与内核模块需一起匹配。</li>
+      </ul>
+      <div class="callout tip">
+        <span class="label">附录</span>
+        <p>需要整包烧录 / MASKROM 时，见 <a href="flash-note.html">烧录速记</a>。</p>
+      </div>
+      <div class="callout note">
+        <span class="label">待补全</span>
+        <p>收到工程文件路径后，将替换为真实二进制名、ROI 字段、启动脚本与依赖库列表。</p>
+      </div>
+      <div class="footer-nav">
+        <a href="index.html"><span class="dir">上一页</span>RV1126 概览</a>
+        <a href="../../projects/person-leave/index.html"><span class="dir">相关</span>人物离开检测</a>
+      </div>
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

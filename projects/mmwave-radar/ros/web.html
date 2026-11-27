@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>网页与 rosbridge · 毫米波雷达 ROS · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>学习路径</h4>
+      <nav>
+        <a href="index.html">先看懂全貌</a>
+        <a href="environment.html">设备环境与参数</a>
+        <a href="camera.html">相机工作流</a>
+        <a href="radar.html">雷达 ROS 节点</a>
+        <a href="messages.html">消息与话题全表</a>
+        <a href="code.html">关键代码精读</a>
+        <a href="web.html" class="active">网页与 rosbridge</a>
+        <a href="deploy.html">构建与部署</a>
+        <a href="files.html">源码与板端文件全表</a>
+        <a href="debug.html">排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 毫米波雷达</a>
+        <a href="../../../platforms/horizon/index.html">平台 · 地平线 X3</a>
+        <a href="../../../platforms/horizon/tros.html">TogetheROS / xros</a>
+        <a href="../../../platforms/horizon/environment.html">平台环境路径</a>
+        <a href="../../person-leave/index.html">人物离开（RV1126B，不走 ROS）</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>网页与 rosbridge</h1>
+        <p>8000/8001 是静态站，8080 是相机视频，9090 是雷达话题桥。页面用当前主机名连接，不写死 IP。</p>
+        
+      </div>
+<div class="learn-box"><div class="learn-title">这一层在做什么</div>
+<p>用户看到的其实是两套网页通道。相机画面和坐站/步态 HUD 走 <code>euro_expo_2026_websocket</code>：浏览器打开 8000 端口的 nginx 静态页，再单独连 8080 的 UWS。雷达生命体征和床位指标走另一条桥：同一套 HTTP 站点下的 <code>/iwr/</code>，由浏览器按当前主机名去连 9090 的 rosbridge。</p>
+</div>
+
+<h2>怎么打开</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>地址</th><th>内容</th><th>条件</th></tr></thead>
+<tbody>
+<tr><td><code>http://&lt;当前主机名&gt;:8000/TogetheROS/</code></td><td>TogetheROS 演示总览。侧栏「毫米波生命体征」进入雷达实时页（iframe <code>../iwr/?embed=1</code>）；「离床 / 在床识别」保留相机主视图，右侧嵌入雷达床位指标与三幅曲线。</td><td>已有 saas_workflow、增量安装校验走 8000</td></tr>
+<tr><td><code>http://&lt;当前主机名&gt;:8000/iwr/</code></td><td>独立生命体征页（<code>web/iwr/index.html</code> + <code>app.js</code>）</td><td>同样由 nginx 提供静态文件</td></tr>
+<tr><td><code>http://&lt;当前主机名&gt;:8000/iwr/bed.html</code></td><td>独立床位雷达页</td><td>README 明确保留这条入口</td></tr>
+<tr><td>清洁 / isolated 部署</td><td>安装脚本把 nginx listen 改成 8001，健康检查也改看 8001</td><td>不要和 8000 现场混为一谈</td></tr>
+</tbody>
+</table></div>
+
+<p>增量安装会在已有 <code>TogetheROS/index.html</code> 里插入雷达 iframe 和若干 CSS/JS（<code>pose-iwr-embed.css</code>、<code>pose-home-covers.css/js</code>、<code>pose-bed-radar.css/js</code>），并校验原 <code>main.js</code> / <code>render.js</code> 哈希不变。封面图放到 <code>assets/iwr-covers/</code>。</p>
+<h2>相机页的 8080</h2>
+<p>C++ 服务器在 <code>euro_expo_2026_websocket/src/server/uws_server.cpp</code> 里调用 <code>hub.listen(8080 + channel_ * 2)</code>。launch 默认 <code>websocket_channel</code> 为 0，所以是 8080。前端 <code>pose-page.js</code>、<code>slam-page.js</code>、<code>local-history.js</code> 以及 <code>TogetheROS/main.js</code> 都按主机名拼 <code>ws://host:8080</code>（main.js 还支持 <code>8080 + 2 * i</code> 的多通道）。这和雷达的 9090 不是同一条 WebSocket，不要把 rosbridge 的订阅发到 8080。</p>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">uws_server.cpp · 监听端口</span></div><pre><code>  if (!hub.listen(8080 + channel_ * 2)) {
+    RCLCPP_DEBUG(rclcpp::get_logger(&quot;websocket&quot;), &quot;UwsServer start failed&quot;);
+    return;
+  }
+</code></pre></div>
+
+<h2>雷达页如何用当前主机名连 9090</h2>
+<p><code>app.js</code> 与 <code>bed.js</code> 的规则相同：若 URL 带 <code>?rosbridge=</code> 就用这个完整地址；否则用当前页的协议决定 <code>ws:</code> 还是 <code>wss:</code>，主机名用 <code>location.hostname</code>，端口默认 9090，可用 <code>?rosbridge_port=</code> 覆盖。这样设备换 IP 或用域名访问时不用改页面源码。</p>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">bed.js · rosbridgeUrl()</span></div><pre><code>  function rosbridgeUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const configured = params.get(&#x27;rosbridge&#x27;);
+    if (configured) return configured;
+    const port = params.get(&#x27;rosbridge_port&#x27;) || &#x27;9090&#x27;;
+    return `${location.protocol === &#x27;https:&#x27; ? &#x27;wss:&#x27; : &#x27;ws:&#x27;}//${location.hostname}:${port}`;
+  }
+</code></pre></div>
+
+<p>连接成功后，生命体征页订阅 <code>/iwr/vitals</code> 与 <code>/iwr/raw_frames</code>（都带类型名 <code>iwr_msgs/msg/…</code>，<code>queue_length: 1</code>）。床位页额外订阅 <code>/iwr/targets</code>。原始帧用来画心动/呼吸波形和距离剖面（从 TLV 解析，而不是另开一个波形话题）。</p>
+<p>开始 / 停止雷达通过 <code>callService('/iwr_radar_node/set_parameters_atomically', …)</code>。rosbridge 服务单元打开了 <code>call_services_in_new_thread:=true</code>，避免节点暂时卡住时阻塞整个桥。</p>
+<h2>页面文件在仓库与板上的位置</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>仓库路径</th><th>安装后常见位置</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>cpp_version/cpp_refactor/web/iwr/</code></td><td>TogetheROS HTML 根下的 <code>/iwr/</code>，以及 <code>/opt/iwr/web/iwr/</code></td><td>生命体征与床位页、样式、控制脚本</td></tr>
+<tr><td><code>web/togethe_ros_vitals/*.css,*.js</code> 与 <code>covers/</code></td><td>HTML 根目录与 <code>assets/iwr-covers/</code></td><td>总览封面、iframe 样式、床位嵌入</td></tr>
+<tr><td><code>web/tros_home/index.html</code></td><td>交叉部署脚本写到 <code>/opt/tros/humble/lib/websocket/webservice/html/index.html</code></td><td>带 Radar 链接的简单首页；增量安装走的是已有 Euro Expo 的 TogetheROS 页，不一定用这份</td></tr>
+<tr><td><code>ros_version/…/webservice/html/TogetheROS/</code></td><td>websocket 包安装前缀下的 <code>lib/euro_expo_2026_websocket/webservice/html</code></td><td>相机主界面。增量安装用 <code>find /opt -path '*/euro_expo_2026_websocket/webservice/html/TogetheROS/index.html'</code> 定位</td></tr>
+</tbody>
+</table></div>
+
+      <div class="footer-nav">
+<a href="code.html"><span class="dir">上一页</span>关键代码精读</a>
+<a href="deploy.html"><span class="dir">下一页</span>构建与部署</a>
+</div>
+
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 本套 ROS 讲解以仓库源码与部署脚本为准</p>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>知识库</title>
+  <link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="index.html" class="active">嵌吧！兄弟</a>
+      <a href="embedded/index.html">嵌入式知识</a>
+      <a href="projects/index.html">项目</a>
+      <a href="mechanics/index.html">机械</a>
+      <a href="models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell home">
+    <main class="content wide" style="padding-left:0;padding-right:0;max-width:none;">
+      <section class="hero">
+        <div class="eyebrow"><span class="badge">Knowledge Base</span></div>
+        <h1>知识库</h1>
+        <p class="lead">平台提供能力底座，项目在平台上落地业务，专题沉淀可复用的方法。</p>
+        <p class="ia-note">关系：<strong>平台 → 项目</strong>（项目声明依赖哪些平台）；专题横切服务二者。人物离开检测跑在荣品 RV1126B（Python + RKNN，不走 ROS）；毫米波雷达的 ROS 2 / TogetheROS 栈跑在地平线 RDK X3。</p>
+      </section>
+
+      <div class="section-head">
+        <div class="section-label">平台 Platforms</div>
+        <a class="more" href="platforms/index.html">全部平台 →</a>
+      </div>
+      <div class="cards two">
+        <a class="card" href="platforms/rv1126/index.html">
+          <div class="icon">板</div>
+          <h3>RV1126</h3>
+          <p>瑞芯微视觉端侧：RKNN Toolkit1 / rknpu1、部署路径与烧录附录。</p>
+          <div class="meta">进入平台 →</div>
+        </a>
+        <a class="card" href="platforms/horizon/index.html">
+          <div class="icon">地</div>
+          <h3>地平线 Horizon</h3>
+          <p>RDK X3 上的 ROS 2 Humble 与 TogetheROS / xros：环境路径、工作流与板级服务。</p>
+          <div class="meta">进入平台 →</div>
+        </a>
+      </div>
+
+      <div class="section-head">
+        <div class="section-label">项目 Projects</div>
+        <a class="more" href="projects/index.html">全部项目 →</a>
+      </div>
+      <div class="cards two">
+        <a class="card" href="projects/person-leave/index.html">
+          <div class="icon">项</div>
+          <h3>人物离开检测</h3>
+          <p>离岗 / 离开监测区的端侧部署与优化。运行平台：RV1126B。不走 ROS。</p>
+          <div class="meta">进入项目 →</div>
+        </a>
+        <a class="card" href="projects/mmwave-radar/index.html">
+          <div class="icon">雷</div>
+          <h3>毫米波雷达</h3>
+          <p>地平线 X3 上的相机工作流 + IWR C++ 雷达 ROS 2 节点。从 ROS 框架讲解进入。</p>
+          <div class="meta">进入项目 →</div>
+        </a>
+      </div>
+
+      <div class="section-head">
+        <div class="section-label">专题 Topics</div>
+        <a class="more" href="topics/index.html">全部专题 →</a>
+      </div>
+      <div class="cards">
+        <a class="card" href="topics/vision-pipeline.html">
+          <div class="icon">链</div>
+          <h3>视觉链路层</h3>
+          <p>采集 → 前处理 → 推理 → 后处理 → 业务。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+        <a class="card" href="topics/operators.html">
+          <div class="icon">算</div>
+          <h3>算子</h3>
+          <p>检测、跟踪、区域判定与硬件友好前处理。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+        <a class="card" href="topics/training.html">
+          <div class="icon">训</div>
+          <h3>模型训练</h3>
+          <p>数据、标注、导出 ONNX / 端侧转换前检查。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+        <a class="card" href="topics/op-optimize.html">
+          <div class="icon">优</div>
+          <h3>算子 / 模型优化</h3>
+          <p>量化、预编译、链路级提速与验收指标。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+      </div>
+
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

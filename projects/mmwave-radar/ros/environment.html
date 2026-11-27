@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>设备环境与参数 · 毫米波雷达 ROS · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>学习路径</h4>
+      <nav>
+        <a href="index.html">先看懂全貌</a>
+        <a href="environment.html" class="active">设备环境与参数</a>
+        <a href="camera.html">相机工作流</a>
+        <a href="radar.html">雷达 ROS 节点</a>
+        <a href="messages.html">消息与话题全表</a>
+        <a href="code.html">关键代码精读</a>
+        <a href="web.html">网页与 rosbridge</a>
+        <a href="deploy.html">构建与部署</a>
+        <a href="files.html">源码与板端文件全表</a>
+        <a href="debug.html">排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 毫米波雷达</a>
+        <a href="../../../platforms/horizon/index.html">平台 · 地平线 X3</a>
+        <a href="../../../platforms/horizon/tros.html">TogetheROS / xros</a>
+        <a href="../../../platforms/horizon/environment.html">平台环境路径</a>
+        <a href="../../person-leave/index.html">人物离开（RV1126B，不走 ROS）</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>设备环境与参数</h1>
+        <p>把 udev、systemd、端口和自动启动关系一次列清。路径以部署脚本为准。</p>
+        
+      </div>
+<div class="learn-box"><div class="learn-title">这一层在做什么</div>
+<p>先把板上会自动起来的东西列清楚：设备节点从 udev 来，雷达配置与接收从 systemd 来，网页端口从 nginx / UWS / rosbridge 来。搞混了就会在 8000 上看雷达、或在 9090 上等相机画面。</p>
+</div>
+<div class="callout note"><span class="label">实时板端当前不在线</span>
+<p>路径与服务以仓库部署脚本为准。历史设备地址 10.8.5.161 与 10.8.5.179 在写作时不可达。主机 WSL 的 Jazzy 不是板端发行版。</p></div>
+
+<h2>设备节点与波特率</h2>
+<p>雷达板通过 Silicon Labs CP2105 双串口接到 X3 的 USB。udev 规则按 USB VID/PID 和接口号匹配，不绑定设备序列号：Vendor <code>10c4</code>、Product <code>ea70</code>。规则文件源码在 <code>cpp_version/cpp_refactor/configs/99-iwr-cp2105.rules</code>，安装后落到 <code>/etc/udev/rules.d/99-iwr-cp2105.rules</code>。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>符号链接</th><th>USB 接口</th><th>波特率</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>/dev/iwr-radar-cli</code></td><td>接口 00</td><td>115200</td><td>CLI：下发配置、sensorStart / sensorStop、<code>iwr_configure</code>、<code>RadarController</code></td></tr>
+<tr><td><code>/dev/iwr-radar-data</code></td><td>接口 01</td><td>921600</td><td>Data：TLV 数据流，<code>iwr_radar_node</code> 默认 <code>serial_port</code></td></tr>
+</tbody>
+</table></div>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">99-iwr-cp2105.rules（全文）</span></div><pre><code># 雷达板 CP2105 双串口；按 USB VID/PID 与接口号匹配，不绑定设备序列号。
+# 接口 00 为 CLI（115200 baud），接口 01 为 Data（921600 baud）。
+SUBSYSTEM==&quot;tty&quot;, ATTRS{idVendor}==&quot;10c4&quot;, ATTRS{idProduct}==&quot;ea70&quot;, ENV{ID_USB_INTERFACE_NUM}==&quot;00&quot;, SYMLINK+=&quot;iwr-radar-cli&quot;, GROUP=&quot;dialout&quot;, MODE=&quot;0660&quot;
+SUBSYSTEM==&quot;tty&quot;, ATTRS{idVendor}==&quot;10c4&quot;, ATTRS{idProduct}==&quot;ea70&quot;, ENV{ID_USB_INTERFACE_NUM}==&quot;01&quot;, SYMLINK+=&quot;iwr-radar-data&quot;, GROUP=&quot;dialout&quot;, MODE=&quot;0660&quot;
+</code></pre></div>
+
+<h2>systemd 单元全表</h2>
+<p>下列单元都出现在仓库的 <code>configs/</code>、<code>ros_version/</code> 或安装脚本里。现场不一定同时启用全部——增量安装与清洁部署的组合不同，见部署页。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>单元</th><th>类型</th><th>职责</th><th>关键依赖</th></tr></thead>
+<tbody>
+<tr><td><code>saas_workflow.service</code></td><td>板载 TogetheROS / SaaS（单元文件不在本仓库）</td><td>已有相机工作流的现场入口；增量安装要求它已经 active，且 :8000 在听。</td><td>安装脚本只检查、不停止。</td></tr>
+<tr><td><code>euro-expo-pose-web.service</code></td><td>仓库 <code>ros_version/euro-expo-pose-web.service</code></td><td>清洁部署的相机网页：source tros + Euro Expo workspace，launch <code>websocket.launch.py websocket_display_mode:=vitals</code>。</td><td>After network-online</td></tr>
+<tr><td><code>iwr-rosbridge.service</code></td><td>仓库 configs</td><td>启动 <code>rosbridge_server</code>，监听 <code>0.0.0.0:9090</code>，供雷达页订阅话题、调用参数服务。</td><td>After network-online；工作目录 <code>/opt/tros/humble</code></td></tr>
+<tr><td><code>iwr-radar-ros2.service</code></td><td>仓库 configs</td><td>source Humble + <code>/opt/iwr/ros2_ws/install</code>，执行 <code>ros2 launch iwr_ros2 iwr_radar.launch.py</code>。日志目录 <code>/tmp/iwr-ros-logs</code>。失败 5 秒重启，Stop 超时 10 秒。</td><td>Requires <code>iwr-rosbridge.service</code>；After udev、network、rosbridge、以及 <code>iwr-radar-configure.service</code>；Conflicts <code>iwr-radar-direct.service</code></td></tr>
+<tr><td><code>iwr-radar-configure.service</code></td><td>仓库 configs，Type=oneshot</td><td>执行 <code>/opt/iwr/bin/iwr_configure --cli /dev/iwr-radar-cli --data /dev/iwr-radar-data --cfg /opt/iwr/profiles/vital_signs_balanced.cfg</code>，TimeoutStartSec=60，RemainAfterExit。</td><td>After/Wants udev。2026-11-03 修复后，雷达节点对它只保留 After、不再 Requires，避免配置回执不完整时节点被拖死。isolated 安装脚本会 <code>disable --now</code> 它。</td></tr>
+<tr><td><code>iwr-radar-direct.service</code></td><td>仓库 configs</td><td>不走 ROS，直接跑 C++ <code>iwr_gateway --serial /dev/iwr-radar-data --baud 921600 --idle-timeout 15 --json-every 200</code>。工作目录是 <code>%h/IWR/cpp_version</code>。</td><td>与 <code>iwr-radar-ros2.service</code> 互斥（Conflicts）。现场走 ROS 页时不要同时启用。</td></tr>
+</tbody>
+</table></div>
+
+<h2>端口</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>端口</th><th>谁在听</th><th>用途</th><th>出处</th></tr></thead>
+<tbody>
+<tr><td>:8000</td><td>euro_expo_2026_websocket 自带 nginx（<code>webservice/conf/nginx.conf</code> <code>listen 8000</code>）</td><td>已有 TogetheROS 工作流的 HTTP：<code>/TogetheROS/</code>、<code>/iwr/</code>、<code>/iwr/bed.html</code></td><td>README、增量安装校验、nginx.conf</td></tr>
+<tr><td>:8001</td><td>isolated / 清洁部署路径会把 nginx 的 listen 从 8000 改成 8001</td><td>避免和板上已有 8000 抢端口；<code>deploy_x3_cross.sh</code> 的健康检查也看 8001</td><td><code>install_x3_isolated.sh</code> 里对 nginx.conf 的 sed</td></tr>
+<tr><td>:8080</td><td><code>euro_expo_2026_websocket</code> 的 UWS 服务器</td><td>相机页实时视频 / HUD WebSocket。公式是 <code>8080 + channel * 2</code>，默认 channel 0。</td><td><code>uws_server.cpp</code>、<code>pose-page.js</code>、<code>TogetheROS/main.js</code></td></tr>
+<tr><td>:9090</td><td><code>iwr-rosbridge.service</code></td><td>雷达页的 ROS 2 WebSocket 桥。绑定 <code>0.0.0.0</code>。</td><td>服务单元；页面用当前主机名拼接</td></tr>
+</tbody>
+</table></div>
+<div class="callout tip"><span class="label">不要记死 IP</span>
+<p>根 README 写：页面使用当前浏览器主机名连接 9090 端口，没有固定设备 IP。独立床位页仍可从 <code>/iwr/bed.html</code> 打开。查询参数 <code>?rosbridge=</code> 或 <code>?rosbridge_port=</code> 可以覆盖（见网页页）。</p></div>
+
+<h2>自动启动关系（雷达链）</h2>
+<p>当前仓库里的 <code>iwr-radar-ros2.service</code>：开机由 multi-user.target 拉起；它 Requires rosbridge，所以桥接会先（或一起）起来；它对 configure 服务只有 After，没有 Requires——配置失败时节点仍应能启动，并通过参数服务把设备错误返回给页面。它和 <code>iwr-radar-direct.service</code> 冲突，不能同时跑。节点默认参数 <code>radar_transmit_enabled</code> 为 <code>false</code>，真正开始发射通常由网页调用参数服务触发；<code>start_radar.sh</code> 则先看数据口是否已有合法帧头，有则保留配置，否则尝试 <code>sensorStart 0</code> 恢复，再不成就跑 <code>iwr_configure</code>。</p>
+<p>默认波形文件：<code>/opt/iwr/profiles/vital_signs_balanced.cfg</code>（从 <code>cpp_version/host/profiles/</code> 同步上去）。</p>
+
+      <div class="footer-nav">
+<a href="index.html"><span class="dir">上一页</span>先看懂全貌</a>
+<a href="camera.html"><span class="dir">下一页</span>相机工作流</a>
+</div>
+
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 本套 ROS 讲解以仓库源码与部署脚本为准</p>
+    </main>
+  </div>
+</body>
+</html>

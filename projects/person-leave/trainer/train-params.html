@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>训练参数 · 训练师交付 · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>人物离开 · 看懂交付</h4>
+      <nav>
+                <a href="index.html">先看懂全貌</a>
+        <a href="files.html">交付文件全表</a>
+        <a href="board-push.html">板端推送与参数</a>
+        <a href="models.html">三种模型文件</a>
+        <a href="train-params.html" class="active">训练参数</a>
+        <a href="operators.html">算子是什么</a>
+        <a href="code.html">代码在干什么</a>
+        <a href="tests.html">测试图与结果</a>
+        <a href="deploy-web.html">怎么上板出网页</a>
+        <a href="train-debug.html">优化与排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 人物离开</a>
+        <a href="../../../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../../../topics/training.html">专题 · 模型训练</a>
+        <a href="../../../topics/operators.html">专题 · 算子</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>训练参数</h1>
+        <p>展示 args.yaml、数据集配置和 results.csv，并用白话解释每个关键数字。</p>
+      </div>
+
+<div class="learn-box"><div class="learn-title">这一页你要搞懂什么</div><p>训练不是玄学：有一份 <code>args.yaml</code> 记下当时所有旋钮；有一份 <code>results.csv</code> 记下每一轮好不好。你会看到：这是小样本公开数据上的流程练习，指标不能当真实场景成绩单。</p></div>
+
+<h2>当时怎么训的（人话）</h2>
+<div class="kpi-row">
+  <div class="kpi"><div class="kpi-n">15</div><div class="kpi-l">训练轮数 epochs</div></div>
+  <div class="kpi"><div class="kpi-n">8</div><div class="kpi-l">batch</div></div>
+  <div class="kpi"><div class="kpi-n">416</div><div class="kpi-l">imgsz</div></div>
+  <div class="kpi"><div class="kpi-n">GPU0</div><div class="kpi-l">device</div></div>
+</div>
+<ul>
+  <li>起点：预训练 <code>yolov8n.pt</code>（不是从零瞎猜）</li>
+  <li>数据：公开人体小样本流程集，只有 person</li>
+  <li>优化器：配置写 auto，日志里最终是 AdamW，起始 lr 大约 0.002</li>
+  <li>结果目录名：公开人体小样本</li>
+</ul>
+
+<h2>args.yaml 关键字段（摘录）</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">02_模型参数/args.yaml（摘录）</span></div><pre>model: E:\项目\毫米波雷达\rv人物离开检测\模型\yolov8n.pt
+data: E:\项目\毫米波雷达\rv人物离开检测\数据集\公开人体_流程训练\data.yaml
+epochs: 15
+patience: 100
+batch: 8
+imgsz: 416
+device: &quot;0&quot;
+project: E:\项目\毫米波雷达\rv人物离开检测\训练结果
+name: 公开人体小样本
+pretrained: true
+optimizer: auto
+close_mosaic: 10
+lr0: 0.01
+lrf: 0.01
+mosaic: 1.0
+save_dir: E:\项目\毫米波雷达\rv人物离开检测\训练结果\公开人体小样本</pre></div>
+<details class="fold"><summary>展开完整 args.yaml</summary>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">完整 args.yaml</span></div><pre>task: detect
+mode: train
+model: E:\项目\毫米波雷达\rv人物离开检测\模型\yolov8n.pt
+data: E:\项目\毫米波雷达\rv人物离开检测\数据集\公开人体_流程训练\data.yaml
+epochs: 15
+time: null
+patience: 100
+batch: 8
+imgsz: 416
+save: true
+save_period: -1
+cache: false
+device: &quot;0&quot;
+workers: 0
+project: E:\项目\毫米波雷达\rv人物离开检测\训练结果
+name: 公开人体小样本
+exist_ok: false
+pretrained: true
+cls_remap: true
+optimizer: auto
+verbose: true
+seed: 0
+deterministic: true
+single_cls: false
+rect: false
+cos_lr: false
+close_mosaic: 10
+resume: false
+amp: false
+fraction: 1.0
+profile: false
+freeze: null
+multi_scale: 0.0
+compile: false
+channels_last: null
+overlap_mask: true
+mask_ratio: 4
+dropout: 0.0
+val: true
+split: val
+save_json: false
+conf: null
+iou: null
+max_det: 300
+quantize: null
+dnn: false
+plots: false
+nms: null
+tile: false
+source: null
+vid_stride: 1
+stream_buffer: false
+visualize: false
+augment: false
+agnostic_nms: false
+classes: null
+retina_masks: false
+embed: null
+show: false
+save_frames: false
+save_txt: false
+save_conf: false
+save_crop: false
+show_labels: true
+show_conf: true
+show_boxes: true
+line_width: null
+format: torchscript
+optimize: false
+dynamic: false
+simplify: true
+opset: null
+workspace: null
+lr0: 0.01
+lrf: 0.01
+momentum: 0.937
+weight_decay: 0.0005
+warmup_epochs: 3.0
+warmup_momentum: 0.8
+warmup_bias_lr: 0.1
+distill_model: null
+dis: 6.0
+box: 7.5
+cls: 0.5
+cls_pw: 0.0
+dfl: 1.5
+pose: 12.0
+kobj: 1.0
+rle: 1.0
+angle: 1.0
+dlog: 1.0
+dgrad: 0.5
+dlam: 1.0
+nbs: 64
+hsv_h: 0.015
+hsv_s: 0.7
+hsv_v: 0.4
+degrees: 0.0
+translate: 0.1
+scale: 0.5
+shear: 0.0
+perspective: 0.0
+flipud: 0.0
+fliplr: 0.5
+bgr: 0.0
+mosaic: 1.0
+mixup: 0.0
+cutmix: 0.0
+copy_paste: 0.0
+copy_paste_mode: flip
+auto_augment: randaugment
+erasing: 0.4
+cfg: null
+tracker: tracktrack.yaml
+save_dir: E:\项目\毫米波雷达\rv人物离开检测\训练结果\公开人体小样本
+</pre></div>
+</details>
+
+<h2>数据集配置（注释示例原文）</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">数据集配置_注释示例.yaml</span></div><pre># 数据集根目录：这是原训练所用路径，不是交付包里的测试图片目录。
+path: E:/项目/毫米波雷达/rv人物离开检测/数据集/公开人体_流程训练
+# 相对于根目录的训练图片文件夹；每张图对应同名的标签文件。
+train: images/train
+# 相对于根目录的验证图片文件夹。本例验证集不独立于预训练来源。
+val: images/val
+# 类别编号和类别名称；仅有 0 = person。
+names:
+  0: person
+</pre></div>
+
+<h2>results.csv：训练曲线在说什么</h2>
+<p>看首轮和末轮对比（字段随 Ultralytics 版本可能略有出入）：</p>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>epoch 1</th><th>epoch 15</th><th>怎么读</th></tr></thead>
+<tbody>
+<tr><td>mAP50</td><td>0.58724</td><td>0.28803</td><td>越高通常越好；本集很小且可能与预训练重叠</td></tr>
+<tr><td>precision</td><td>0.65648</td><td>0.65908</td><td>报出来的框里有多少是对的</td></tr>
+<tr><td>recall</td><td>0.46512</td><td>0.23256</td><td>该检出的人里抓到了多少</td></tr>
+<tr><td>train/box_loss</td><td>1.29734</td><td>1.56401</td><td>框偏了多少；一般希望下降</td></tr>
+</tbody></table></div>
+<div class="callout note"><span class="label">别被数字骗了</span><p>文档写明：原始权重与本次小样本微调在 25 张公开图上 mAP50 大约 0.779 vs 0.592——这次微调并没有证明比原始更好，也不能代表板端真实场景。</p></div>
+
+      <div class="footer-nav">
+        <a href="../index.html"><span class="dir">上级</span>人物离开检测</a>
+        <a href="index.html"><span class="dir">目录</span>先看懂全貌</a>
+      </div>
+      <p class="site-foot">知识库目的：让你看懂交付物与端侧链路 · 学习验证用，非正式安全产品</p>
+    </main>
+  </div>
+</body>
+</html>

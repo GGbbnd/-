@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>模块应用 · 嵌吧！兄弟</title>
+  <link rel="stylesheet" href="../../assets/site.css?v=20261116a" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="请回首页用 ⌘K 搜索">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>嵌入式知识</h4>
+      <nav>
+        <a href="../../embedded/index.html">总览</a>
+      </nav>
+      <h4>模块应用</h4>
+      <nav>
+        <a href="../../embedded/apps/index.html" class="active">模块应用总览</a>
+        <a href="../../embedded/apps/ros.html">ROS 基础知识</a>
+        <a href="../../embedded/apps/ros-nav.html" class="branch">导航包</a>
+        <a href="../../embedded/apps/ros-nav-tf.html" class="branch branch2">把车接进 TF</a>
+        <a href="../../embedded/apps/ros-nav-map.html" class="branch branch2">建图与地图文件</a>
+        <a href="../../embedded/apps/ros-nav-run.html" class="branch branch2">拉起导航与排错</a>
+        <a href="../../embedded/apps/ros-nav-sim.html" class="branch branch2">用虚拟车学习</a>
+        <a href="../../embedded/apps/ros-nav-control.html" class="branch branch2">规划与运控</a>
+        <a href="../../embedded/apps/ros-nav-arch.html" class="branch branch2">小车本体架构</a>
+        <a href="../../embedded/apps/qt.html">Qt</a>
+        <a href="../../embedded/apps/av.html">音视频知识</a>
+        <a href="../../embedded/apps/yolo.html">YOLO 相关</a>
+      </nav>
+      <h4>驱动</h4>
+      <nav>
+        <a href="../../embedded/drivers/index.html">驱动总览</a>
+        <a href="../../embedded/drivers/wifi.html">WiFi 驱动</a>
+        <a href="../../embedded/drivers/bluetooth.html">蓝牙驱动</a>
+        <a href="../../embedded/drivers/camera.html" class="branch">摄像头驱动</a>
+        <a href="../../embedded/drivers/camera-dts.html" class="branch branch2">把 Sensor 写进设备树</a>
+        <a href="../../embedded/drivers/camera-sensor.html" class="branch branch2">Sensor 子设备驱动</a>
+        <a href="../../embedded/drivers/camera-run.html" class="branch branch2">拉起出图与排错</a>
+        <a href="../../embedded/drivers/imu.html">IMU 驱动</a>
+        <a href="../../embedded/drivers/display.html">屏幕驱动</a>
+      </nav>
+      <h4>ISP</h4>
+      <nav>
+        <a href="../../embedded/isp/index.html">ISP 总览</a>
+        <a href="../../embedded/isp/calibration.html">基础标定</a>
+        <a href="../../embedded/isp/pipeline.html">流程</a>
+        <a href="../../embedded/isp/algorithms.html">内部转换算法</a>
+      </nav>
+      <h4>电机控制</h4>
+      <nav>
+        <a href="../../embedded/motor/index.html">电机控制</a>
+      </nav>
+      <h4>分类</h4>
+      <nav>
+        <a href="../../index.html">嵌吧！兄弟首页</a>
+        <a href="../../embedded/index.html">嵌入式知识</a>
+        <a href="../../projects/index.html">项目</a>
+        <a href="../../mechanics/index.html">机械</a>
+        <a href="../../models/index.html">AI模型</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Applications</span>
+        <h1>模块应用</h1>
+        <p>把板上常用的应用层模块放在这里：ROS（含基础知识与导航包）、Qt、音视频处理和 YOLO 相关。后面有新的模块，也往这一栏加。</p>
+      </div>
+      <div class="cards two" style="max-width:none;">
+        <a class="card" href="ros.html">
+          <div class="icon">R</div>
+          <h3>ROS 基础知识</h3>
+          <p>节点、包、话题、服务的中英文对照、用法和伪代码。按 ROS 2 Humble 讲解。</p>
+          <div class="meta">已有材料 →</div>
+        </a>
+        <a class="card" href="ros-nav.html">
+          <div class="icon">N</div>
+          <h3>导航包</h3>
+          <p>基础知识后面的第一根分支。先看 Nav2 总览，再按把车接进 TF、建图、拉起与排错三步入门。</p>
+          <div class="meta">已有材料 →</div>
+        </a>
+
+        <a class="card placeholder" href="qt.html">
+          <div class="icon">Q</div>
+          <h3>Qt</h3>
+          <p>界面与应用框架。入口已留，内容待写入。</p>
+          <div class="meta soon">待写入</div>
+        </a>
+        <a class="card placeholder" href="av.html">
+          <div class="icon">视</div>
+          <h3>音视频知识</h3>
+          <p>编码、图像拼接，以及图像相关的操作与处理。</p>
+          <div class="meta soon">待写入</div>
+        </a>
+        <a class="card" href="yolo.html">
+          <div class="icon">Y</div>
+          <h3>YOLO 相关</h3>
+          <p>检测模型在端侧的训练、转换和部署，先从已有的人物离开检测材料看起。</p>
+          <div class="meta">已有材料 →</div>
+        </a>
+      </div>
+      <p class="site-foot">嵌吧！兄弟 · 嵌入式知识 · 项目 · 机械 · AI 模型 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

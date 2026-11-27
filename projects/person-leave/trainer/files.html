@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>交付文件全表 · 训练师交付 · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>人物离开 · 看懂交付</h4>
+      <nav>
+                <a href="index.html">先看懂全貌</a>
+        <a href="files.html" class="active">交付文件全表</a>
+        <a href="board-push.html">板端推送与参数</a>
+        <a href="models.html">三种模型文件</a>
+        <a href="train-params.html">训练参数</a>
+        <a href="operators.html">算子是什么</a>
+        <a href="code.html">代码在干什么</a>
+        <a href="tests.html">测试图与结果</a>
+        <a href="deploy-web.html">怎么上板出网页</a>
+        <a href="train-debug.html">优化与排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 人物离开</a>
+        <a href="../../../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../../../topics/training.html">专题 · 模型训练</a>
+        <a href="../../../topics/operators.html">专题 · 算子</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>交付文件全表</h1>
+        <p>训练师交付包内全部文件：路径、大小、用途——逐项列出。</p>
+      </div>
+
+<div class="learn-box"><div class="learn-title">这一页解决什么</div>
+<p>把训练师交付包里<strong>每一个文件</strong>列出来：路径、体积、用途。不是摘要卡片，是完整清单。</p></div>
+
+<div class="kpi-row">
+  <div class="kpi"><div class="kpi-n">32</div><div class="kpi-l">交付文件数</div></div>
+  <div class="kpi"><div class="kpi-n">29.2 MB</div><div class="kpi-l">合计体积（含模型）</div></div>
+  <div class="kpi"><div class="kpi-n">6</div><div class="kpi-l">一级目录</div></div>
+</div>
+
+<p>包根目录：<code>E:\项目\毫米波雷达\rv人物离开检测\训练师交付_人体检测_部署学习</code></p>
+<div class="callout note"><span class="label">说明</span>
+<p>二进制（pt/onnx/rknn/jpg/pdf）不能当文本注释；解释写在本页和「使用文档」里。代码示例带中文注释。</p></div>
+
+<h2>01_模型文件 <span class="muted" style="font-size:14px;font-weight:500">（3 个文件）</span></h2>
+<div class="table-wrap"><table>
+<thead><tr><th>文件</th><th>大小</th><th>是什么 / 你看它干什么</th></tr></thead>
+<tbody><tr><td><code>01_模型文件/best.onnx</code></td><td>12.1 MB</td><td>ONNX 计算图（opset 12）。查算子、转 RKNN 的输入；Netron 可打开。</td></tr><tr><td><code>01_模型文件/best.pt</code></td><td>6.2 MB</td><td>电脑端 PyTorch 权重。可继续训练、电脑推理；不能直接上 NPU。</td></tr><tr><td><code>01_模型文件/自训练_公开人体_rv1126b_fp.rknn</code></td><td>7.2 MB</td><td>已转好的 RV1126B 非量化模型。板上部署时会拷成 custom_person_fp.rknn。</td></tr></tbody></table></div>
+
+<h2>02_模型参数 <span class="muted" style="font-size:14px;font-weight:500">（10 个文件）</span></h2>
+<div class="table-wrap"><table>
+<thead><tr><th>文件</th><th>大小</th><th>是什么 / 你看它干什么</th></tr></thead>
+<tbody><tr><td><code>02_模型参数/args.yaml</code></td><td>2.0 KB</td><td>当时 Ultralytics 训练保存的完整超参（轮数、batch、路径等）。</td></tr><tr><td><code>02_模型参数/results.csv</code></td><td>1.9 KB</td><td>每轮 train/val 指标与学习率记录。</td></tr><tr><td><code>02_模型参数/原始数据集配置.yaml</code></td><td>151 B</td><td>当时训练用的 data.yaml 原文（路径指向原项目数据集）。</td></tr><tr><td><code>02_模型参数/数据集配置_注释示例.yaml</code></td><td>474 B</td><td>带中文注释的 data.yaml 可读版。</td></tr><tr><td><code>02_模型参数/本模型算子与SDK表对照.csv</code></td><td>2.4 KB</td><td>17 种算子类型数量 + SDK 2.3.2 名称表对照结论。</td></tr><tr><td><code>02_模型参数/权重张量清单.csv</code></td><td>6.0 KB</td><td>ONNX 初始权重张量名称、形状、元素个数（结构清单，不是全部数值）。</td></tr><tr><td><code>02_模型参数/模型信息.json</code></td><td>1.1 KB</td><td>输入输出形状、类别、默认阈值/无人秒数、算子数量等机器可读说明书。</td></tr><tr><td><code>02_模型参数/模型模块参数.csv</code></td><td>363 B</td><td>YOLOv8n 最外层 23 个模块及参数量。</td></tr><tr><td><code>02_模型参数/算子清单.csv</code></td><td>46.1 KB</td><td>ONNX 每个节点一行：名称、类型、输入输出、属性（262 行级）。</td></tr><tr><td><code>02_模型参数/首层卷积权重示例.csv</code></td><td>12.2 KB</td><td>第一层卷积 432 个具体权重数值，可用 Excel 打开。</td></tr></tbody></table></div>
+
+<h2>03_代码示例 <span class="muted" style="font-size:14px;font-weight:500">（8 个文件）</span></h2>
+<div class="table-wrap"><table>
+<thead><tr><th>文件</th><th>大小</th><th>是什么 / 你看它干什么</th></tr></thead>
+<tbody><tr><td><code>03_代码示例/01_继续训练.py</code></td><td>1.5 KB</td><td>从 best.pt 继续微调；需自备 data.yaml。</td></tr><tr><td><code>03_代码示例/02_导出ONNX.py</code></td><td>1.0 KB</td><td>pt→onnx；同名存在则停止防覆盖。</td></tr><tr><td><code>03_代码示例/03_转换RKNN.py</code></td><td>1.7 KB</td><td>WSL 里 onnx→rknn（目标 rv1126b，先非量化）。</td></tr><tr><td><code>03_代码示例/04_电脑端图片推理.py</code></td><td>1.0 KB</td><td>对测试 JPG 跑 best.pt，打印框与分数。</td></tr><tr><td><code>03_代码示例/05_板端实际程序_注释版.py</code></td><td>14.4 KB</td><td>板上实时网页服务的注释副本（对应 custom_presence_web.py）。</td></tr><tr><td><code>03_代码示例/06_板端启动停止_注释版.py</code></td><td>2.1 KB</td><td>板上 manage_custom.py 的注释副本（start/stop/status）。</td></tr><tr><td><code>03_代码示例/07_检查算子名称.py</code></td><td>1.6 KB</td><td>对比 ONNX 算子名与 SDK 支持表。</td></tr><tr><td><code>03_代码示例/presence_core.py</code></td><td>1.8 KB</td><td>有人/确认中/无人/未知 状态机（板上同名文件）。</td></tr></tbody></table></div>
+
+<h2>04_测试资料 <span class="muted" style="font-size:14px;font-weight:500">（3 个文件）</span></h2>
+<div class="table-wrap"><table>
+<thead><tr><th>文件</th><th>大小</th><th>是什么 / 你看它干什么</th></tr></thead>
+<tbody><tr><td><code>04_测试资料/000000000061.jpg</code></td><td>132.4 KB</td><td>COCO128 公开样例图（流程核对用）。</td></tr><tr><td><code>04_测试资料/000000000110.jpg</code></td><td>55.2 KB</td><td>COCO128 公开样例图（流程核对用）。</td></tr><tr><td><code>04_测试资料/电脑端参考结果.json</code></td><td>4.7 KB</td><td>当时 best.pt 对两张图的预测框与置信度。</td></tr></tbody></table></div>
+
+<h2>05_官方SDK参考 <span class="muted" style="font-size:14px;font-weight:500">（2 个文件）</span></h2>
+<div class="table-wrap"><table>
+<thead><tr><th>文件</th><th>大小</th><th>是什么 / 你看它干什么</th></tr></thead>
+<tbody><tr><td><code>05_官方SDK参考/05_RKNN_Compiler_Support_Operator_List_V2.3.2.pdf</code></td><td>3.4 MB</td><td>编译器算子限制 PDF（形状/dtype/属性）。</td></tr><tr><td><code>05_官方SDK参考/RKNNToolKit2_OP_Support-2.3.2.md</code></td><td>40.5 KB</td><td>本机 SDK 2.3.2 算子支持表 Markdown。</td></tr></tbody></table></div>
+
+<h2>06_使用文档 <span class="muted" style="font-size:14px;font-weight:500">（5 个文件）</span></h2>
+<div class="table-wrap"><table>
+<thead><tr><th>文件</th><th>大小</th><th>是什么 / 你看它干什么</th></tr></thead>
+<tbody><tr><td><code>06_使用文档/01_先理解训练师交付了什么.md</code></td><td>2.5 KB</td><td>交付物与参数分类说明。</td></tr><tr><td><code>06_使用文档/02_算子和兼容性.md</code></td><td>4.2 KB</td><td>算子概念与兼容排查步骤。</td></tr><tr><td><code>06_使用文档/03_从模型到板端网页.md</code></td><td>8.6 KB</td><td>验证→转换→上板→网页全流程。</td></tr><tr><td><code>06_使用文档/04_训练优化与排错.md</code></td><td>4.3 KB</td><td>训练、优化顺序与常见问题表。</td></tr><tr><td><code>06_使用文档/05_文件逐项说明.md</code></td><td>5.0 KB</td><td>每个文件怎么打开、看什么。</td></tr></tbody></table></div>
+
+<h2>(根目录) <span class="muted" style="font-size:14px;font-weight:500">（1 个文件）</span></h2>
+<div class="table-wrap"><table>
+<thead><tr><th>文件</th><th>大小</th><th>是什么 / 你看它干什么</th></tr></thead>
+<tbody><tr><td><code>README_从这里开始.md</code></td><td>2.8 KB</td><td>交付包总入口：阅读顺序、目录约定、输入输出形状、许可证提示。</td></tr></tbody></table></div>
+
+
+<h2>和「板端推送」的关系</h2>
+<p>上表是<strong>学习交付包</strong>里的文件。真正拷进板子 <code>/userdata/rv_person_presence/</code> 的是另一批运行文件（模型改名、程序用板上名字），详见 <a href="board-push.html">板端推送与参数</a>。</p>
+
+      <div class="footer-nav">
+        <a href="../index.html"><span class="dir">上级</span>人物离开检测</a>
+        <a href="index.html"><span class="dir">目录</span>先看懂全貌</a>
+      </div>
+      <p class="site-foot">知识库目的：让你看懂交付物与端侧链路 · 学习验证用，非正式安全产品</p>
+    </main>
+  </div>
+</body>
+</html>

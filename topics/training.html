@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>模型训练 · 专题 · 知识库</title>
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../index.html">嵌吧！兄弟</a>
+      <a href="../embedded/index.html">嵌入式知识</a>
+      <a href="../projects/index.html">项目</a>
+      <a href="../mechanics/index.html">机械</a>
+      <a href="../models/index.html" class="active">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>专题</h4>
+      <nav>
+        <a href="index.html">专题总览</a>
+        <a href="vision-pipeline.html">视觉链路层</a>
+        <a href="operators.html">算子</a>
+        <a href="training.html" class="active">模型训练</a>
+        <a href="op-optimize.html">算子 / 模型优化</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../projects/person-leave/index.html">项目 · 人物离开</a>
+        <a href="../index.html">知识库首页</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Topic</span>
+        <h1>模型训练</h1>
+        <p>端侧效果 = 数据分布 × 模型容量 × 导出兼容性。面向行人检测（及可选 ReID）等视觉前置训练；不绑定未到达的工程仓。</p>
+      
+      <div class="callout tip">
+        <span class="label">训练师交付实参</span>
+        <p>本项目人体检测：YOLOv8n 单类 person，输入 <strong>416</strong>，约 15 轮 / batch 8 / AdamW（lr≈0.002）。权重链路：<code>best.pt</code> → <code>best.onnx</code> → <code>自训练_公开人体_rv1126b_fp.rknn</code>（非量化实验）。详见 <a href="../projects/person-leave/trainer/train-debug.html">训练优化与排错</a>。</p>
+      </div>
+
+      <h2>数据与场景</h2>
+      <ul>
+        <li><strong>机位一致</strong>：训练图尽量贴近最终安装高度、俯仰角、焦距。</li>
+        <li><strong>负样本</strong>：空桌、衣架、海报人形、反光，减少误检。</li>
+        <li><strong>离开边缘态</strong>：人在区域边界、半身出画、遮挡，单独抽帧加标。</li>
+        <li><strong>光照</strong>：白天 / 夜晚 / 逆光各覆盖一批。</li>
+      </ul>
+      <h2>标注</h2>
+      <ul>
+        <li>检测：行人框（建议整身）；类别可仅 <code>person</code>。</li>
+        <li>若做「在岗座位」类离开：可另标座位 ROI（属业务配置，不一定进训练集）。</li>
+        <li>ReID：同一 ID 多帧裁剪图；第一期往往可不训。</li>
+      </ul>
+      <div class="callout note">
+        <span class="label">注意</span>
+        <p>「离开」本身多是后处理规则，不必把「离开」标成检测类（除非你做事件分类模型）。</p>
+      </div>
+      <h2>训练框架（常见选择）</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>用途</th><th>常见栈</th><th>导出</th></tr></thead>
+          <tbody>
+            <tr><td>行人检测</td><td>PyTorch + YOLO 系列</td><td>ONNX → 各平台转换工具</td></tr>
+            <tr><td>ReID（可选）</td><td>torchreid 等</td><td>ONNX → 端侧</td></tr>
+            <tr><td>跟踪</td><td>多为轻量实现，不「训练大模型」</td><td>C++ / Python 移植</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h2>导出检查清单</h2>
+      <ol class="steps">
+        <li><strong>算子兼容</strong>：导出 ONNX 后用目标平台工具检查支持情况；自定义 op 尽早规避。</li>
+        <li><strong>输入尺寸固定</strong>：与板上前处理一致（含 letterbox）。</li>
+        <li><strong>后处理外置</strong>：NMS 放 CPU 往往更稳，便于调阈值。</li>
+        <li><strong>对比精度</strong>：PC float → ONNX → 量化模型，看 mAP / 召回跌多少。</li>
+      </ol>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">示例 · RV1126 概念流程（请按 SDK 核对）</span></div>
+        <pre><span class="comment"># 主机侧：训练产出 → ONNX → RKNN（Toolkit1）</span>
+<span class="prompt">$</span> python export.py --weights best.pt --imgsz 640 --opset 12
+<span class="prompt">$</span> python convert_rknn.py --onnx best.onnx --platform rv1126 --quantize
+<span class="comment"># 量化校准集：真实场景 100～500 张，分布贴近部署</span></pre>
+      </div>
+      <div class="callout tip">
+        <span class="label">待补全</span>
+        <p>工程路径到位后，可挂上：框架版本、数据目录约定、超参与导出脚本名。</p>
+      </div>
+      <div class="footer-nav">
+        <a href="operators.html"><span class="dir">上一页</span>算子</a>
+        <a href="op-optimize.html"><span class="dir">下一页</span>算子 / 模型优化</a>
+      </div>
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

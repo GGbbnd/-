@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>人物离开检测 · 项目 · 知识库</title>
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html">嵌入式知识</a>
+      <a href="../../projects/index.html" class="active">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>项目</h4>
+      <nav>
+        <a href="../index.html">项目总览</a>
+        <a href="index.html" class="active">人物离开检测</a>
+        <a href="trainer/index.html">训练师交付</a>
+        <a href="../mmwave-radar/index.html">毫米波雷达</a>
+      </nav>
+      <h4>平台与专题</h4>
+      <nav>
+        <a href="../../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../../topics/vision-pipeline.html">视觉链路层</a>
+        <a href="../../topics/operators.html">算子</a>
+        <a href="../../topics/op-optimize.html">优化</a>
+      </nav>
+    </aside>
+    <main class="content">
+      
+      <div class="page-head">
+        <span class="badge">Project</span>
+        <h1>人物离开检测</h1>
+        <p>在荣品 RV1126B 上完成人体检测 → 有人/无人状态机 → 本机网页预览。当前以训练师交付的自训练公开人体模型做流程学习。</p>
+        <div class="chip-row" style="margin-top:12px;">
+          <span class="chip">运行平台</span>
+          <a class="chip" href="../../platforms/rv1126/index.html" style="color:var(--accent2);border-color:var(--border);">RV1126B</a>
+          <span class="chip">模型</span>
+          <span class="chip">YOLOv8n · person · 416</span>
+        </div>
+      </div>
+
+      <div class="callout note">
+        <span class="label">学习包定位</span>
+        <p>交付模型用于学习与流程验证，不是正式人体安全检测产品；曾出现把桌面线材或墙角误识别成人的情况。</p>
+      </div>
+
+      
+      
+      <h2>训练师交付（看懂版）</h2>
+      <p>目的不是堆文件名，而是让你看清产物、数字和代码。建议从「先看懂全貌」进：</p>
+      <div class="cards">
+        <a class="card" href="trainer/files.html"><div class="icon">表</div><h3>交付文件全表</h3><p>包内每个文件的路径、大小、用途。</p><div class="meta">打开 →</div></a>
+        <a class="card" href="trainer/board-push.html"><div class="icon">板</div><h3>板端推送与参数</h3><p>板上路径、threshold、延时、摄像头、端口。</p><div class="meta">打开 →</div></a>
+        <a class="card" href="trainer/index.html"><div class="icon">懂</div><h3>先看懂全貌</h3><p>三句话 + 真实产物清单 + 全链路。</p><div class="meta">开始 →</div></a>
+        <a class="card" href="trainer/models.html"><div class="icon">模</div><h3>三种模型文件</h3><p>pt / onnx / rknn 体积与模型信息原文。</p><div class="meta">进入 →</div></a>
+        <a class="card" href="trainer/tests.html"><div class="icon">测</div><h3>测试图与结果</h3><p>两张样例图 + 参考框分数。</p><div class="meta">进入 →</div></a>
+        <a class="card" href="trainer/code.html"><div class="icon">码</div><h3>代码在干什么</h3><p>脚本原文 + 一句人话。</p><div class="meta">进入 →</div></a>
+      </div>
+
+      <h2>问题定义（当前实现）</h2>
+      <ul>
+        <li><strong>输入</strong>：板端摄像头 <code>/dev/video22</code>（竖屏旋转后 480×640）。</li>
+        <li><strong>检测</strong>：单类 <code>person</code>，输入 416，输出 <code>[1,5,3549]</code>；NMS 在 CPU。</li>
+        <li><strong>业务</strong>：有人 / 确认中 / 无人 / 未知 状态机（默认置信度 0.65，无人确认 3 秒）。</li>
+        <li><strong>输出</strong>：本机 HTTP 网页（内存 JPEG 流），经 ADB 转发 <code>http://127.0.0.1:8766/</code>。</li>
+      </ul>
+
+      <h2>链路映射</h2>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">当前实装链路</span></div>
+        <pre>best.pt → best.onnx → 自训练_公开人体_rv1126b_fp.rknn
+摄像头 /dev/video22 → ISP → 旋转 → letterbox → NPU
+→ 置信度过滤 → NMS → presence 状态机 → HTTP 网页
+→ ADB forward tcp:8766 → 电脑浏览器</pre>
+      </div>
+
+      <h2>关键路径</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>位置</th><th>路径</th></tr></thead>
+          <tbody>
+            <tr><td>训练师交付包</td><td><code>E:\项目\毫米波雷达\rv人物离开检测\训练师交付_人体检测_部署学习</code></td></tr>
+            <tr><td>板端模型（实验）</td><td><code>/userdata/rv_person_presence/custom_person_fp.rknn</code></td></tr>
+            <tr><td>系统原模型（勿覆盖）</td><td><code>/opt/models/yolov8n.rknn</code></td></tr>
+            <tr><td>WSL 转换环境</td><td><code>/opt/rv1126b/rknn_person_venv</code> · Toolkit 2.3.2 · 目标 rv1126b</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>打开板端网页（已部署时）</h2>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">PowerShell</span></div>
+        <pre>adb -s 87f8a24d5a81534d shell python3 /userdata/rv_person_presence/manage_custom.py start
+adb -s 87f8a24d5a81534d forward tcp:8766 tcp:8766
+# 浏览器打开 http://127.0.0.1:8766/</pre>
+      </div>
+      <div class="callout tip">
+        <span class="label">注意</span>
+        <p>服务监听板子本机 127.0.0.1，不是局域网开放；板子重启后需重新 start 与 forward。</p>
+      </div>
+
+      <div class="footer-nav">
+        <a href="../index.html"><span class="dir">上级</span>项目总览</a>
+        <a href="trainer/index.html"><span class="dir">下一页</span>训练师交付总览</a>
+      </div>
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

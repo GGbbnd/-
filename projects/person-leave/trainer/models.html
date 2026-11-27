@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>三种模型文件 · 训练师交付 · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>人物离开 · 看懂交付</h4>
+      <nav>
+                <a href="index.html">先看懂全貌</a>
+        <a href="files.html">交付文件全表</a>
+        <a href="board-push.html">板端推送与参数</a>
+        <a href="models.html" class="active">三种模型文件</a>
+        <a href="train-params.html">训练参数</a>
+        <a href="operators.html">算子是什么</a>
+        <a href="code.html">代码在干什么</a>
+        <a href="tests.html">测试图与结果</a>
+        <a href="deploy-web.html">怎么上板出网页</a>
+        <a href="train-debug.html">优化与排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 人物离开</a>
+        <a href="../../../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../../../topics/training.html">专题 · 模型训练</a>
+        <a href="../../../topics/operators.html">专题 · 算子</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>三种模型文件</h1>
+        <p>把 best.pt / best.onnx / *.rknn 摊开看：体积、用途、以及模型信息原文。</p>
+      </div>
+
+<div class="learn-box"><div class="learn-title">这一页你要搞懂什么</div><p>同一套「找人」能力，被存成三种文件。你可以改业务阈值，但不能拿 <code>.rknn</code> 回去继续训练——要继续学，只能回到 <code>.pt</code>。</p></div>
+
+<h2>产物一览</h2>
+<div class="artifact-grid">
+  <div class="artifact static">
+    <div class="art-kicker">电脑训练权重</div>
+    <h3><code>best.pt</code></h3>
+    <p class="art-size">6.2 MB · 约 313 万参数</p>
+    <p>PyTorch / Ultralytics 用。可电脑推理，也可当起点继续微调。二进制，不能当文本打开。</p>
+  </div>
+  <div class="artifact static">
+    <div class="art-kicker">交换计算图</div>
+    <h3><code>best.onnx</code></h3>
+    <p class="art-size">12.1 MB · opset 12 · 262 节点</p>
+    <p>记录「有哪些算子、怎么连」。Netron 可打开看图；也是转 RKNN 的输入。</p>
+  </div>
+  <div class="artifact static">
+    <div class="art-kicker">板端 NPU 模型</div>
+    <h3><code>自训练_公开人体_rv1126b_fp.rknn</code></h3>
+    <p class="art-size">7.2 MB · 非量化 FP 实验版</p>
+    <p>专给 RV1126B。板上加载推理用。已在本板验证过加载；不是训练文件。</p>
+  </div>
+</div>
+
+<div class="callout tip"><span class="label">体积为什么不一样</span><p>不是「学得多少」不同，而是格式不同：.pt 带训练框架信息；.onnx 是展开后的计算图；.rknn 是针对 NPU 编好的。导出融合后 ONNX 初始张量约 3,132,707 个浮点，和 .pt 参数量接近但不该拿来比「谁学得多」。</p></div>
+
+<h2>模型信息.json（交付原文）</h2>
+<p>这是机器可读说明书。下面先用人话拆开，再贴原文。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>字段</th><th>值</th><th>人话</th></tr></thead>
+<tbody>
+<tr><td>model</td><td>YOLOv8n</td><td>很小很快的 YOLO 档</td></tr>
+<tr><td>class_names</td><td>[&#x27;person&#x27;]</td><td>只认「人」这一类</td></tr>
+<tr><td>input.shape</td><td><code>[1, 3, 416, 416]</code></td><td>1 张图，3 通道，416×416</td></tr>
+<tr><td>input</td><td>RGB · 0..255 / 255; letterbox to 416x416 with 114</td><td>RGB；除以 255；不够的边用 114 填充</td></tr>
+<tr><td>output.shape</td><td><code>[1, 5, 3549]</code></td><td>3549 个候选，每个 4 框参数 + 1 个置信度</td></tr>
+<tr><td>deployment_threshold</td><td>0.65</td><td>板上默认：低于这个分的框丢掉</td></tr>
+<tr><td>nms_iou</td><td>0.45</td><td>重叠太狠的框去重</td></tr>
+<tr><td>absence_delay</td><td>3 秒</td><td>连续这么久看不到人才报「无人」</td></tr>
+</tbody></table></div>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">02_模型参数/模型信息.json</span></div><pre>{
+  &quot;model&quot;: &quot;YOLOv8n&quot;,
+  &quot;class_names&quot;: [
+    &quot;person&quot;
+  ],
+  &quot;input&quot;: {
+    &quot;name&quot;: &quot;images&quot;,
+    &quot;shape&quot;: [
+      1,
+      3,
+      416,
+      416
+    ],
+    &quot;type&quot;: &quot;float32&quot;,
+    &quot;channels&quot;: &quot;RGB&quot;,
+    &quot;normalization&quot;: &quot;0..255 / 255; letterbox to 416x416 with 114&quot;
+  },
+  &quot;output&quot;: {
+    &quot;name&quot;: &quot;output0&quot;,
+    &quot;shape&quot;: [
+      1,
+      5,
+      3549
+    ],
+    &quot;values&quot;: &quot;xywh + person confidence; NMS not included&quot;
+  },
+  &quot;onnx_opset&quot;: 12,
+  &quot;node_count&quot;: 262,
+  &quot;operator_counts&quot;: {
+    &quot;Conv&quot;: 64,
+    &quot;Sigmoid&quot;: 58,
+    &quot;Mul&quot;: 60,
+    &quot;Split&quot;: 8,
+    &quot;Add&quot;: 9,
+    &quot;Concat&quot;: 17,
+    &quot;MaxPool&quot;: 3,
+    &quot;Constant&quot;: 22,
+    &quot;Resize&quot;: 2,
+    &quot;Reshape&quot;: 8,
+    &quot;Transpose&quot;: 2,
+    &quot;Softmax&quot;: 1,
+    &quot;Shape&quot;: 1,
+    &quot;Gather&quot;: 1,
+    &quot;Div&quot;: 2,
+    &quot;Slice&quot;: 2,
+    &quot;Sub&quot;: 2
+  },
+  &quot;onnx_initializer_count&quot;: 127,
+  &quot;onnx_initializer_values&quot;: 3132707,
+  &quot;deployment_threshold_current&quot;: 0.65,
+  &quot;nms_iou_current&quot;: 0.45,
+  &quot;absence_delay_seconds_current&quot;: 3,
+  &quot;data_limitations&quot;: &quot;实验模型，公开数据小样本；训练和验证来源有预训练重叠，不可用于可靠验收&quot;
+}</pre></div>
+
+<h2>网络外壳：23 个模块（.pt 侧）</h2>
+<p>这是最外层积木。一个 C2f 里面还有很多小运算，所以模块数 ≠ ONNX 的 262 节点。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>#</th><th>类型</th><th>参数量</th></tr></thead>
+<tbody><tr><td>0</td><td><code>Conv</code></td><td>464</td></tr><tr><td>1</td><td><code>Conv</code></td><td>4672</td></tr><tr><td>2</td><td><code>C2f</code></td><td>7360</td></tr><tr><td>3</td><td><code>Conv</code></td><td>18560</td></tr><tr><td>4</td><td><code>C2f</code></td><td>49664</td></tr><tr><td>5</td><td><code>Conv</code></td><td>73984</td></tr><tr><td>6</td><td><code>C2f</code></td><td>197632</td></tr><tr><td>7</td><td><code>Conv</code></td><td>295424</td></tr><tr><td>8</td><td><code>C2f</code></td><td>460288</td></tr><tr><td>9</td><td><code>SPPF</code></td><td>164608</td></tr><tr><td>10</td><td><code>Upsample</code></td><td>0</td></tr><tr><td>11</td><td><code>Concat</code></td><td>0</td></tr><tr><td>12</td><td><code>C2f</code></td><td>148224</td></tr><tr><td>13</td><td><code>Upsample</code></td><td>0</td></tr><tr><td>14</td><td><code>Concat</code></td><td>0</td></tr><tr><td>15</td><td><code>C2f</code></td><td>37248</td></tr><tr><td>16</td><td><code>Conv</code></td><td>36992</td></tr><tr><td>17</td><td><code>Concat</code></td><td>0</td></tr><tr><td>18</td><td><code>C2f</code></td><td>123648</td></tr><tr><td>19</td><td><code>Conv</code></td><td>147712</td></tr><tr><td>20</td><td><code>Concat</code></td><td>0</td></tr><tr><td>21</td><td><code>C2f</code></td><td>493056</td></tr><tr><td>22</td><td><code>Detect</code></td><td>878467</td></tr></tbody></table></div>
+<div class="callout note"><span class="label">Detect 层参数特别多</span><p>最后一层 Detect 负责吐出框，参数量最大（约 87.8 万）。前面 Conv/C2f 主要是在「抽特征」。</p></div>
+
+      <div class="footer-nav">
+        <a href="../index.html"><span class="dir">上级</span>人物离开检测</a>
+        <a href="index.html"><span class="dir">目录</span>先看懂全貌</a>
+      </div>
+      <p class="site-foot">知识库目的：让你看懂交付物与端侧链路 · 学习验证用，非正式安全产品</p>
+    </main>
+  </div>
+</body>
+</html>

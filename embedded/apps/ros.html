@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ROS 基础知识 · 嵌吧！兄弟</title>
+  <link rel="stylesheet" href="../../assets/site.css?v=20261116a" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="请回首页用 ⌘K 搜索">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>嵌入式知识</h4>
+      <nav>
+        <a href="../../embedded/index.html">总览</a>
+      </nav>
+      <h4>模块应用</h4>
+      <nav>
+        <a href="../../embedded/apps/index.html">模块应用总览</a>
+        <a href="../../embedded/apps/ros.html" class="active">ROS 基础知识</a>
+        <a href="../../embedded/apps/ros-nav.html" class="branch">导航包</a>
+        <a href="../../embedded/apps/ros-nav-tf.html" class="branch branch2">把车接进 TF</a>
+        <a href="../../embedded/apps/ros-nav-map.html" class="branch branch2">建图与地图文件</a>
+        <a href="../../embedded/apps/ros-nav-run.html" class="branch branch2">拉起导航与排错</a>
+        <a href="../../embedded/apps/ros-nav-sim.html" class="branch branch2">用虚拟车学习</a>
+        <a href="../../embedded/apps/ros-nav-control.html" class="branch branch2">规划与运控</a>
+        <a href="../../embedded/apps/ros-nav-arch.html" class="branch branch2">小车本体架构</a>
+        <a href="../../embedded/apps/qt.html">Qt</a>
+        <a href="../../embedded/apps/av.html">音视频知识</a>
+        <a href="../../embedded/apps/yolo.html">YOLO 相关</a>
+      </nav>
+      <h4>驱动</h4>
+      <nav>
+        <a href="../../embedded/drivers/index.html">驱动总览</a>
+        <a href="../../embedded/drivers/wifi.html">WiFi 驱动</a>
+        <a href="../../embedded/drivers/bluetooth.html">蓝牙驱动</a>
+        <a href="../../embedded/drivers/camera.html" class="branch">摄像头驱动</a>
+        <a href="../../embedded/drivers/camera-dts.html" class="branch branch2">把 Sensor 写进设备树</a>
+        <a href="../../embedded/drivers/camera-sensor.html" class="branch branch2">Sensor 子设备驱动</a>
+        <a href="../../embedded/drivers/camera-run.html" class="branch branch2">拉起出图与排错</a>
+        <a href="../../embedded/drivers/imu.html">IMU 驱动</a>
+        <a href="../../embedded/drivers/display.html">屏幕驱动</a>
+      </nav>
+      <h4>ISP</h4>
+      <nav>
+        <a href="../../embedded/isp/index.html">ISP 总览</a>
+        <a href="../../embedded/isp/calibration.html">基础标定</a>
+        <a href="../../embedded/isp/pipeline.html">流程</a>
+        <a href="../../embedded/isp/algorithms.html">内部转换算法</a>
+      </nav>
+      <h4>电机控制</h4>
+      <nav>
+        <a href="../../embedded/motor/index.html">电机控制</a>
+      </nav>
+      <h4>分类</h4>
+      <nav>
+        <a href="../../index.html">嵌吧！兄弟首页</a>
+        <a href="../../embedded/index.html">嵌入式知识</a>
+        <a href="../../projects/index.html">项目</a>
+        <a href="../../mechanics/index.html">机械</a>
+        <a href="../../models/index.html">AI模型</a>
+      </nav>
+    </aside>
+    <main class="content content-map">
+      <div class="page-head">
+        <span class="badge">ROS 2 Humble</span>
+        <h1>ROS 基础知识</h1>
+        <p>先用思维导图看清节点、包这些关系，再往下看中英文对照、用法和伪代码。这页讲通用的 ROS 2（Humble）。</p>
+      </div>
+
+      <div class="learn-box">
+        <div class="learn-title">先定调</div>
+        <p>ROS 的全称是 Robot Operating System，但它不是操作系统，而是一套让很多进程互相传数据的约定和工具。这块地平线板上跑的是 ROS 2 Humble，上面再叠 TogetheROS / xros；电脑 WSL 若是 Jazzy，那是另一个发行版，环境和库不要混着用。下面出现的 <code>demo_pkg</code>、<code>talker</code> 都是教学例子，不是板子上某个真实文件名。</p>
+      </div>
+
+      <div class="mindmap-panel">
+        <div class="mm-bar">
+          <strong>ROS 2 基础知识思维导图</strong>
+          <span>点击分支可跳到对应讲解；窄屏可左右滑动。</span>
+        </div>
+        <div class="mindmap-scroll">
+          <svg class="mindmap" viewBox="0 0 1080 720" xmlns="http://www.w3.org/2000/svg" aria-label="ROS 2 基础知识思维导图">
+  <circle class="mm-core-glow" cx="540" cy="360" r="86"/>
+  <a href="#what">
+    <title>ROS 是什么</title>
+    <rect class="mm-core-bg" x="440" y="318" width="200" height="84" rx="42"/>
+    <text class="mm-core-t" x="540" y="355" text-anchor="middle">ROS 2 Humble</text>
+    <text class="mm-core-s" x="540" y="376" text-anchor="middle">Robot Operating System</text>
+  </a>
+  <a href="#pkg">
+<title>工作空间 workspace</title>
+<path class="mm-line" d="M 440 360 C 430 360, 430 90, 420 90"/>
+<path class="mm-line mm-child" d="M 250 90 C 236 90, 236 56, 222 56"/>
+<path class="mm-line mm-child" d="M 250 90 C 236 90, 236 90, 222 90"/>
+<path class="mm-line mm-child" d="M 250 90 C 236 90, 236 124, 222 124"/>
+<rect class="mm-main" x="250" y="65" width="170" height="50" rx="12"/>
+<text class="mm-title" x="335" y="82" text-anchor="middle">工作空间</text>
+<text class="mm-en" x="335" y="100" text-anchor="middle">workspace</text>
+<rect class="mm-kid" x="36" y="42.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="129" y="60" text-anchor="middle">src 源码目录</text>
+<rect class="mm-kid" x="36" y="76.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="129" y="94" text-anchor="middle">build / install / log</text>
+<rect class="mm-kid" x="36" y="110.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="129" y="128" text-anchor="middle">source setup.bash</text>
+</a>
+  <a href="#pkg">
+<title>包 package</title>
+<path class="mm-line" d="M 440 360 C 430 360, 430 250, 420 250"/>
+<path class="mm-line mm-child" d="M 250 250 C 236 250, 236 216, 222 216"/>
+<path class="mm-line mm-child" d="M 250 250 C 236 250, 236 250, 222 250"/>
+<path class="mm-line mm-child" d="M 250 250 C 236 250, 236 284, 222 284"/>
+<rect class="mm-main" x="250" y="225" width="170" height="50" rx="12"/>
+<text class="mm-title" x="335" y="242" text-anchor="middle">包</text>
+<text class="mm-en" x="335" y="260" text-anchor="middle">package</text>
+<rect class="mm-kid" x="36" y="202.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="129" y="220" text-anchor="middle">package.xml</text>
+<rect class="mm-kid" x="36" y="236.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="129" y="254" text-anchor="middle">CMakeLists.txt</text>
+<rect class="mm-kid" x="36" y="270.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="129" y="288" text-anchor="middle">colcon 构建</text>
+</a>
+  <a href="#terms">
+<title>运行约定：中间件、域、接口</title>
+<path class="mm-line" d="M 440 360 C 430 360, 430 410, 420 410"/>
+<path class="mm-line mm-child" d="M 250 410 C 236 410, 236 376, 222 376"/>
+<path class="mm-line mm-child" d="M 250 410 C 236 410, 236 410, 222 410"/>
+<path class="mm-line mm-child" d="M 250 410 C 236 410, 236 444, 222 444"/>
+<rect class="mm-main" x="250" y="385" width="170" height="50" rx="12"/>
+<text class="mm-title" x="335" y="402" text-anchor="middle">运行约定</text>
+<text class="mm-en" x="335" y="420" text-anchor="middle">RMW · domain</text>
+<rect class="mm-kid" x="36" y="362.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="129" y="380" text-anchor="middle">RMW 中间件</text>
+<rect class="mm-kid" x="36" y="396.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="129" y="414" text-anchor="middle">ROS_DOMAIN_ID 域</text>
+<rect class="mm-kid" x="36" y="430.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="129" y="448" text-anchor="middle">interface 接口</text>
+</a>
+  <a href="#qos">
+<title>QoS 服务质量</title>
+<path class="mm-line" d="M 440 360 C 430 360, 430 580, 420 580"/>
+<path class="mm-line mm-child" d="M 250 580 C 236 580, 236 546, 222 546"/>
+<path class="mm-line mm-child" d="M 250 580 C 236 580, 236 580, 222 580"/>
+<path class="mm-line mm-child" d="M 250 580 C 236 580, 236 614, 222 614"/>
+<rect class="mm-main" x="250" y="555" width="170" height="50" rx="12"/>
+<text class="mm-title" x="335" y="572" text-anchor="middle">服务质量</text>
+<text class="mm-en" x="335" y="590" text-anchor="middle">QoS</text>
+<rect class="mm-kid" x="36" y="532.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="129" y="550" text-anchor="middle">可靠性 reliability</text>
+<rect class="mm-kid" x="36" y="566.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="129" y="584" text-anchor="middle">持久性 durability</text>
+<rect class="mm-kid" x="36" y="600.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="129" y="618" text-anchor="middle">预设类型 profile</text>
+</a>
+  <a href="#node">
+<title>节点 node</title>
+<path class="mm-line" d="M 640 360 C 650 360, 650 90, 660 90"/>
+<path class="mm-line mm-child" d="M 830 90 C 844 90, 844 56, 858 56"/>
+<path class="mm-line mm-child" d="M 830 90 C 844 90, 844 90, 858 90"/>
+<path class="mm-line mm-child" d="M 830 90 C 844 90, 844 124, 858 124"/>
+<rect class="mm-main" x="660" y="65" width="170" height="50" rx="12"/>
+<text class="mm-title" x="745" y="82" text-anchor="middle">节点</text>
+<text class="mm-en" x="745" y="100" text-anchor="middle">node</text>
+<rect class="mm-kid" x="858" y="42.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="951" y="60" text-anchor="middle">节点名 node name</text>
+<rect class="mm-kid" x="858" y="76.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="951" y="94" text-anchor="middle">可执行文件 executable</text>
+<rect class="mm-kid" x="858" y="110.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="951" y="128" text-anchor="middle">spin / executor</text>
+</a>
+  <a href="#topic">
+<title>话题、消息、发布与订阅</title>
+<path class="mm-line" d="M 640 360 C 650 360, 650 250, 660 250"/>
+<path class="mm-line mm-child" d="M 830 250 C 844 250, 844 216, 858 216"/>
+<path class="mm-line mm-child" d="M 830 250 C 844 250, 844 250, 858 250"/>
+<path class="mm-line mm-child" d="M 830 250 C 844 250, 844 284, 858 284"/>
+<rect class="mm-main" x="660" y="225" width="170" height="50" rx="12"/>
+<text class="mm-title" x="745" y="242" text-anchor="middle">话题</text>
+<text class="mm-en" x="745" y="260" text-anchor="middle">topic</text>
+<rect class="mm-kid" x="858" y="202.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="951" y="220" text-anchor="middle">消息 message</text>
+<rect class="mm-kid" x="858" y="236.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="951" y="254" text-anchor="middle">发布者 publisher</text>
+<rect class="mm-kid" x="858" y="270.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="951" y="288" text-anchor="middle">订阅者 subscriber</text>
+</a>
+  <a href="#service">
+<title>服务 service</title>
+<path class="mm-line" d="M 640 360 C 650 360, 650 410, 660 410"/>
+<path class="mm-line mm-child" d="M 830 410 C 844 410, 844 376, 858 376"/>
+<path class="mm-line mm-child" d="M 830 410 C 844 410, 844 410, 858 410"/>
+<path class="mm-line mm-child" d="M 830 410 C 844 410, 844 444, 858 444"/>
+<rect class="mm-main" x="660" y="385" width="170" height="50" rx="12"/>
+<text class="mm-title" x="745" y="402" text-anchor="middle">服务</text>
+<text class="mm-en" x="745" y="420" text-anchor="middle">service</text>
+<rect class="mm-kid" x="858" y="362.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="951" y="380" text-anchor="middle">服务端 server</text>
+<rect class="mm-kid" x="858" y="396.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="951" y="414" text-anchor="middle">客户端 client</text>
+<rect class="mm-kid" x="858" y="430.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="951" y="448" text-anchor="middle">动作 action</text>
+</a>
+  <a href="#param">
+<title>参数与启动文件</title>
+<path class="mm-line" d="M 640 360 C 650 360, 650 580, 660 580"/>
+<path class="mm-line mm-child" d="M 830 580 C 844 580, 844 546, 858 546"/>
+<path class="mm-line mm-child" d="M 830 580 C 844 580, 844 580, 858 580"/>
+<path class="mm-line mm-child" d="M 830 580 C 844 580, 844 614, 858 614"/>
+<rect class="mm-main" x="660" y="555" width="170" height="50" rx="12"/>
+<text class="mm-title" x="745" y="572" text-anchor="middle">参数与启动</text>
+<text class="mm-en" x="745" y="590" text-anchor="middle">parameter · launch</text>
+<rect class="mm-kid" x="858" y="532.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="951" y="550" text-anchor="middle">参数 parameter</text>
+<rect class="mm-kid" x="858" y="566.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="951" y="584" text-anchor="middle">启动文件 launch file</text>
+<rect class="mm-kid" x="858" y="600.0" width="186" height="28" rx="8"/>
+<text class="mm-kid-t" x="951" y="618" text-anchor="middle">重映射 remap</text>
+</a>
+</svg>
+        </div>
+      </div>
+
+      <h2 id="terms">中英文对照与读音</h2>
+      <p>看书、查命令、读源码时，这些词几乎都会用英文出现。先记中文意思和读音，再认英文原词。</p>
+      <p class="ipa-note">音标用国际音标（IPA <span class="ipa" lang="en-fonipa">/ˌaɪ piː ˈeɪ/</span>）。能当单词读的就按单词标，例如 node、topic；缩写若是逐字母读，就按字母标，例如 QoS、RMW。下面按英语里常见读法标注。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>中文</th><th>英文</th><th>一句话</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>工作空间</td><td><code>workspace</code> <span class="ipa" lang="en-fonipa">/ˈwɜːkspeɪs/</span></td><td>一个用来放源码、编译、安装的目录，常见名叫 <code>ros2_ws</code>。</td></tr>
+            <tr><td>包</td><td><code>package</code> <span class="ipa" lang="en-fonipa">/ˈpækɪdʒ/</span></td><td>可编译、可安装的最小单元。一个包里可以有好几个节点。</td></tr>
+            <tr><td>包名</td><td><code>package name</code> <span class="ipa" lang="en-fonipa">/ˈpækɪdʒ neɪm/</span></td><td>写在 <code>package.xml</code> 里的名字，例如 <code>demo_pkg</code>。</td></tr>
+            <tr><td>节点</td><td><code>node</code> <span class="ipa" lang="en-fonipa">/nəʊd/</span></td><td>运行起来的一个 ROS 程序角色，负责发布、订阅或提供服务。</td></tr>
+            <tr><td>节点名</td><td><code>node name</code> <span class="ipa" lang="en-fonipa">/nəʊd neɪm/</span></td><td>节点在图里的名字，例如 <code>talker</code>。它不等于包名。</td></tr>
+            <tr><td>可执行文件</td><td><code>executable</code> <span class="ipa" lang="en-fonipa">/ɪɡˈzekjʊtəbl/</span></td><td><code>ros2 run 包名 可执行文件</code> 里的第三段，用来把节点进程拉起来。</td></tr>
+            <tr><td>话题</td><td><code>topic</code> <span class="ipa" lang="en-fonipa">/ˈtɒpɪk/</span></td><td>一条有名字的数据通道，比如 <code>/chatter</code>。多个节点可以同时听。</td></tr>
+            <tr><td>消息</td><td><code>message</code>（<code>msg</code>） <span class="ipa" lang="en-fonipa">/ˈmesɪdʒ/；msg /ˌem es ˈdʒiː/</span></td><td>话题上流动的数据结构，既有类型也有字段。</td></tr>
+            <tr><td>消息类型</td><td><code>message type</code> <span class="ipa" lang="en-fonipa">/ˈmesɪdʒ taɪp/</span></td><td>例如 <code>std_msgs/msg/String</code>。发布和订阅必须用同一种类型。</td></tr>
+            <tr><td>发布者</td><td><code>publisher</code> <span class="ipa" lang="en-fonipa">/ˈpʌblɪʃə/</span></td><td>往某个话题上发消息的那一端。</td></tr>
+            <tr><td>订阅者</td><td><code>subscriber</code> <span class="ipa" lang="en-fonipa">/səbˈskraɪbə/</span></td><td>听某个话题、在回调里处理消息的那一端。</td></tr>
+            <tr><td>服务</td><td><code>service</code>（<code>srv</code>） <span class="ipa" lang="en-fonipa">/ˈsɜːvɪs/；srv /ˌes ɑː ˈviː/</span></td><td>一问一答：客户端发请求，服务端给应答。</td></tr>
+            <tr><td>客户端</td><td><code>client</code> <span class="ipa" lang="en-fonipa">/ˈklaɪənt/</span></td><td>调用服务的那一端。</td></tr>
+            <tr><td>服务端</td><td><code>server</code> <span class="ipa" lang="en-fonipa">/ˈsɜːvə/</span></td><td>提供服务、处理请求的那一端。</td></tr>
+            <tr><td>动作</td><td><code>action</code> <span class="ipa" lang="en-fonipa">/ˈækʃən/</span></td><td>适合耗时长、需要过程反馈的任务，比服务更重，本页先提一嘴。</td></tr>
+            <tr><td>参数</td><td><code>parameter</code> <span class="ipa" lang="en-fonipa">/pəˈræmɪtə/</span></td><td>挂在节点上的可配置项，不必改代码就能调。</td></tr>
+            <tr><td>启动文件</td><td><code>launch file</code> <span class="ipa" lang="en-fonipa">/lɔːntʃ faɪl/</span></td><td>一次拉起多个节点，并写好参数、重映射。</td></tr>
+            <tr><td>接口</td><td><code>interface</code> <span class="ipa" lang="en-fonipa">/ˈɪntəfeɪs/</span></td><td><code>.msg</code> / <code>.srv</code> / <code>.action</code> 这些约定好的数据类型。</td></tr>
+            <tr><td>执行器</td><td><code>executor</code> <span class="ipa" lang="en-fonipa">/ɪɡˈzekjʊtə/</span></td><td>负责转回调的调度器。<code>spin</code>（<span class="ipa" lang="en-fonipa">/spɪn/</span>）就是让执行器开始干活。</td></tr>
+            <tr><td>中间件</td><td><code>RMW</code> <span class="ipa" lang="en-fonipa">/ˌɑːr em ˈdʌbəljuː/</span></td><td>ROS 下面真正传数据的那一层，Humble 默认常见是 Fast DDS。</td></tr>
+            <tr><td>域</td><td><code>ROS_DOMAIN_ID</code> <span class="ipa" lang="en-fonipa">/rɒs dəˈmeɪn aɪ ˈdiː/</span></td><td>同一台网里，只有域号相同的节点才能互相看见。</td></tr>
+            <tr><td>服务质量</td><td><code>QoS</code>（Quality of Service） <span class="ipa" lang="en-fonipa">/ˌkjuː əʊ ˈes/；Quality of Service /ˈkwɒləti əv ˈsɜːvɪs/</span></td><td>发布、订阅、服务上的传输约定：能不能丢、要不要补历史、队列留几条。</td></tr>
+            <tr><td>QoS 策略</td><td><code>QoS policy</code> <span class="ipa" lang="en-fonipa">/ˈpɒləsi/</span></td><td>单项设置，比如可靠性 <code>reliability</code>、持久性 <code>durability</code>。</td></tr>
+            <tr><td>QoS 预设</td><td><code>QoS profile</code> <span class="ipa" lang="en-fonipa">/ˈprəʊfaɪl/</span></td><td>一组策略的打包，如默认、传感器、服务。类型见下面 QoS 一节。</td></tr>
+            <tr><td>构建工具</td><td><code>colcon</code> <span class="ipa" lang="en-fonipa">/ˈkɒlkɒn/</span></td><td>ROS 2 用来编译工作空间的工具，不要和 ROS 1 的 <code>catkin</code> 混用。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout tip"><span class="label">三个名字不要混</span>
+        <p>包名、可执行文件名、节点名经常不一样。命令是 <code>ros2 run 包名 可执行文件</code>；节点名是程序里 <code>Node("...")</code> 写的那个，用 <code>ros2 node list</code> 看到的也是它。</p>
+      </div>
+
+      <h2 id="what">ROS 是什么</h2>
+      <p>可以把它想成一块公共看板：每个节点做自己的事，数据不靠互相直接调函数，而是写到有名字、有类型的通道上。这样相机、算法、网页可以分成不同进程，换掉其中一个，只要话题名和消息类型还对得上，其他部分不用跟着改。</p>
+      <p>ROS 2 和 ROS 1 不是同一套。ROS 1 里有 <code>roscore</code>、<code>catkin</code>、<code>rospy</code>；Humble 里是 <code>colcon</code>、<code>rclcpp</code> / <code>rclpy</code>，也不再先起一个核心进程。这页全部按 ROS 2 说。</p>
+
+      <h2 id="pkg">工作空间与包</h2>
+      <p>工作空间（<code>workspace</code>）是你日常干活的根目录。源码只放在 <code>src</code> 里，编译后会多出 <code>build</code>、<code>install</code>、<code>log</code>。真正给 <code>ros2 run</code> 用的是 <code>install</code>，所以编译结束后要 <code>source install/setup.bash</code>。</p>
+      <p>包（<code>package</code>）是最小的软件单元：有自己的 <code>package.xml</code>（名字、依赖、许可证）和构建文件（C++ 包用 <code>CMakeLists.txt</code>，Python 包常用 <code>setup.py</code> / <code>setup.cfg</code>）。一个包可以包含多个节点、多份启动文件、自己的消息定义。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">工作空间目录（例子）</span></div>
+        <pre><code><span class="comment"># 工作空间 workspace</span>
+ros2_ws/
+  <span class="comment"># 源码只放在这里</span>
+  src/
+    <span class="comment"># 包 package，包名是 demo_pkg</span>
+    demo_pkg/
+      <span class="comment"># 包的身份和依赖</span>
+      package.xml
+      <span class="comment"># C++ 包的构建脚本</span>
+      CMakeLists.txt
+      src/
+        <span class="comment"># 节点对应的源码，编译后变成可执行文件</span>
+        talker.cpp
+        listener.cpp
+      launch/
+        <span class="comment"># 启动文件 launch file</span>
+        talker_listener.launch.py
+  <span class="comment"># 下面三个目录由 colcon 生成，不要手改源码时依赖它们</span>
+  build/
+  install/
+  log/</code></pre>
+      </div>
+      <p>常用命令：看系统里有哪些包用 <code>ros2 pkg list</code>；看一个包里有哪些可执行文件用 <code>ros2 pkg executables 包名</code>；新建包用 <code>ros2 pkg create</code>；只编译某一个包用 <code>colcon build --packages-select 包名</code>。</p>
+
+      <h2 id="node">节点</h2>
+      <p>节点（<code>node</code>）是 ROS 图里的一个角色。平时可以把它理解成「一个在跑的 ROS 程序」：它有名字，可以发布、订阅、提供服务、读写参数。一个进程里也可以放多个节点，入门时先按「一个可执行文件启动一个节点」来想就够了。</p>
+      <p>节点要一直活着，才能处理到来的消息。所以程序末尾几乎都会调用 <code>spin</code>（让执行器 <code>executor</code> 转回调）。没有 <code>spin</code>，订阅回调不会被执行，服务也没人应答。</p>
+      <p>查看当前图里的节点：<code>ros2 node list</code>。看某个节点在发布/订阅什么：<code>ros2 node info /节点名</code>。</p>
+
+      <h2 id="topic">话题、消息、发布与订阅</h2>
+      <p>话题（<code>topic</code>）是一条广播通道，名字通常以 <code>/</code> 开头，比如 <code>/chatter</code>。消息（<code>message</code>）是通道上的数据。发布者（<code>publisher</code>）往上写，订阅者（<code>subscriber</code>）在回调（<code>callback</code>）里读。两者必须约定同一个话题名、同一种消息类型，否则对不上。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">发布 / 订阅怎么接在一起</span></div>
+        <pre><code>talker 节点                话题 topic                 listener 节点
+（publisher 发布者）        /chatter                  （subscriber 订阅者）
+                          类型 type：
+                          std_msgs/msg/String
+        publish()  ----&gt;    消息 message     ----&gt;  callback(msg)</code></pre>
+      </div>
+      <p>消息类型写成 <code>包名/msg/类型名</code>。系统自带的字符串是 <code>std_msgs/msg/String</code>，里面常见就一个字段 <code>data</code>。自己定义的消息则放在某个包的 <code>msg/</code> 目录里，编译后才能被其他包使用。</p>
+      <p>常用命令：列出话题 <code>ros2 topic list</code>；看类型和发布/订阅者 <code>ros2 topic info /话题名</code>；加 <code>-v</code> 还能看见两端的 QoS；把内容打印到终端 <code>ros2 topic echo /话题名</code>；看频率 <code>ros2 topic hz /话题名</code>。名字和类型对了还不够，QoS 不兼容时两端根本连不上，下一节细讲。</p>
+
+      <h2 id="service">服务</h2>
+      <p>话题是「持续广播，不保证对方立刻处理」；服务（<code>service</code>）是「我问一句，你回一句」。适合开关、查询、做一次计算这种短请求。服务也有名字和类型，类型写成 <code>包名/srv/类型名</code>，里面分请求（<code>request</code>）和应答（<code>response</code>）。</p>
+      <p>提供服务的是服务端（<code>server</code>），调用的是客户端（<code>client</code>）。常用命令：<code>ros2 service list</code>、<code>ros2 service type /服务名</code>、<code>ros2 service call /服务名 类型 '字段: 值'</code>。</p>
+      <p>如果一件事要跑很久、还要中途报进度，那就用动作（<code>action</code>），不要硬用服务去等。入门先把话题和服务用熟即可。</p>
+
+
+      <h2 id="qos">QoS 服务质量</h2>
+      <p>QoS 的全称是 Quality of Service，中文常叫服务质量。它不是消息里的字段，而是这条通道「怎么传」：可不可以丢、晚加入的订阅者能不能拿到刚才的数据、本地队列留几条、消息多久算过期。发布者（<code>publisher</code>）、订阅者（<code>subscriber</code>）、服务的客户端和服务端，都可以各自设一套。</p>
+      <p>这里先分清两个词。策略（<code>policy</code>）是单项设置，比如可靠性选可靠还是尽力而为。预设（<code>profile</code>）是把一组策略打包好，对应常见用法，比如传感器、服务。自己也可以从某个预设出发，只改其中一项。</p>
+      <p>下面的策略取值、预设数字和兼容规则，都按 ROS 2 Humble 的官方说明，以及 <code>rmw</code> 里的 <code>qos_profiles.h</code>。</p>
+
+      <h3>有哪些策略</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>策略（中文）</th><th>英文</th><th>常见取值</th><th>做什么</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>历史</td>
+              <td><code>history</code> <span class="ipa" lang="en-fonipa">/ˈhɪstri/</span></td>
+              <td><code>KeepLast</code> <span class="ipa" lang="en-fonipa">/kiːp lɑːst/</span> 保留最近；<code>KeepAll</code> <span class="ipa" lang="en-fonipa">/kiːp ɔːl/</span> 尽量全留</td>
+              <td>决定队列按「最近 N 条」还是「能留就全留」。Keep all 仍受中间件资源限制。</td>
+            </tr>
+            <tr>
+              <td>深度</td>
+              <td><code>depth</code> <span class="ipa" lang="en-fonipa">/depθ/</span></td>
+              <td>队列长度，只在 Keep last 时生效</td>
+              <td>相当于 ROS 1 里的 queue size。默认预设是 10，传感器预设是 5。</td>
+            </tr>
+            <tr>
+              <td>可靠性</td>
+              <td><code>reliability</code> <span class="ipa" lang="en-fonipa">/rɪˌlaɪəˈbɪləti/</span></td>
+              <td><code>Reliable</code> <span class="ipa" lang="en-fonipa">/rɪˈlaɪəbl/</span> 可靠；<code>BestEffort</code> <span class="ipa" lang="en-fonipa">/best ˈefət/</span> 尽力而为</td>
+              <td>可靠会重传，尽量保证送到；尽力而为更快，网络不好时可能丢。传感器常用后者。</td>
+            </tr>
+            <tr>
+              <td>持久性</td>
+              <td><code>durability</code> <span class="ipa" lang="en-fonipa">/ˌdjʊərəˈbɪləti/</span></td>
+              <td><code>Volatile</code> <span class="ipa" lang="en-fonipa">/ˈvɒlətaɪl/</span> 易失；<code>TransientLocal</code> <span class="ipa" lang="en-fonipa">/ˈtrænziənt ˈləʊkəl/</span> 局部持久</td>
+              <td>易失不给晚加入者补历史。局部持久由发布者保留样本，晚到的订阅者还能拿到，类似 ROS 1 的 latch。</td>
+            </tr>
+            <tr>
+              <td>截止时间</td>
+              <td><code>deadline</code> <span class="ipa" lang="en-fonipa">/ˈdedlaɪn/</span></td>
+              <td>一段时长，或保持默认（通常视为不限制）</td>
+              <td>期望相邻两条消息的最长时间间隔。超时会触发 QoS 事件。</td>
+            </tr>
+            <tr>
+              <td>寿命</td>
+              <td><code>lifespan</code> <span class="ipa" lang="en-fonipa">/ˈlaɪfspæn/</span></td>
+              <td>一段时长，或保持默认</td>
+              <td>消息从发出到被认为过期的最长时间。过期会被静默丢掉，相当于没收到。</td>
+            </tr>
+            <tr>
+              <td>活性</td>
+              <td><code>liveliness</code> <span class="ipa" lang="en-fonipa">/ˈlaɪvlɪnəs/</span></td>
+              <td><code>Automatic</code> <span class="ipa" lang="en-fonipa">/ˌɔːtəˈmætɪk/</span> 自动；<code>ManualByTopic</code> <span class="ipa" lang="en-fonipa">/ˈmænjuəl baɪ ˈtɒpɪk/</span> 按话题手动声明</td>
+              <td>用来判断发布者还在不在。自动档由系统根据发布活动判断；手动档要在 API 里自己声明还活着。</td>
+            </tr>
+            <tr>
+              <td>租约时长</td>
+              <td><code>lease duration</code> <span class="ipa" lang="en-fonipa">/liːs djʊəˈreɪʃən/</span></td>
+              <td>一段时长，或保持默认</td>
+              <td>在这段时间里必须表明还活着，否则系统认为失去活性，可能表示对方出故障了。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>不是时长的策略还可以写成「系统默认」（<code>system default</code>），表示跟底层中间件走。时长类策略的「默认」通常表示未指定，中间件会当成无限长。Humble 日常接口里，持久性就讲易失和局部持久这两档。</p>
+
+      <h3>有哪些预设类型</h3>
+      <p>预设是官方按常见场景打包好的 QoS 类型。写节点时优先选预设，而不是每一项从零填。C++ 在 <code>rclcpp</code> 里用对应的类，Python 在 <code>rclpy.qos</code> 里用同名的 <code>qos_profile_*</code>。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>类型（中文）</th><th>英文 / 代码</th><th>可靠性</th><th>持久性</th><th>历史与深度</th><th>什么时候用</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>默认</td>
+              <td>Default <span class="ipa" lang="en-fonipa">/ˈdefɔːlt/</span><br><code>rmw_qos_profile_default</code></td>
+              <td>Reliable</td>
+              <td>Volatile</td>
+              <td>Keep last，10</td>
+              <td>普通话题的默认行为，接近 ROS 1 那种「尽量可靠、不补历史」。</td>
+            </tr>
+            <tr>
+              <td>传感器数据</td>
+              <td>Sensor data <span class="ipa" lang="en-fonipa">/ˈsensə ˈdeɪtə/</span><br><code>SensorDataQoS()</code><br><code>qos_profile_sensor_data</code></td>
+              <td>Best effort</td>
+              <td>Volatile</td>
+              <td>Keep last，5</td>
+              <td>相机、雷达、IMU 这类要最新样本的流。宁可丢几帧，也不要卡在重传上。</td>
+            </tr>
+            <tr>
+              <td>服务</td>
+              <td>Services <span class="ipa" lang="en-fonipa">/ˈsɜːvɪsɪz/</span><br><code>ServicesQoS()</code><br><code>qos_profile_services_default</code></td>
+              <td>Reliable</td>
+              <td>Volatile</td>
+              <td>Keep last，10</td>
+              <td>服务必须用易失持久性。若服务端重启后还留着旧请求，可能被重复执行，产生副作用。</td>
+            </tr>
+            <tr>
+              <td>参数</td>
+              <td>Parameters <span class="ipa" lang="en-fonipa">/pəˈræmɪtəz/</span><br><code>ParametersQoS()</code><br><code>qos_profile_parameters</code></td>
+              <td>Reliable</td>
+              <td>Volatile</td>
+              <td>Keep last，1000</td>
+              <td>参数也是走服务，但队列更深，避免客户端一时连不上就把请求挤丢。</td>
+            </tr>
+            <tr>
+              <td>参数事件</td>
+              <td>Parameter events <span class="ipa" lang="en-fonipa">/pəˈræmɪtə ɪˈvents/</span><br><code>ParameterEventsQoS()</code><br><code>qos_profile_parameter_events</code></td>
+              <td>Reliable</td>
+              <td>Volatile</td>
+              <td>Keep last，1000</td>
+              <td>用来传参数变更通知，深度同样给到 1000。</td>
+            </tr>
+            <tr>
+              <td>系统默认</td>
+              <td>System default <span class="ipa" lang="en-fonipa">/ˈsɪstəm ˈdefɔːlt/</span><br><code>SystemDefaultsQoS()</code><br><code>qos_profile_system_default</code></td>
+              <td colspan="3">全部交给底层 RMW 的默认值</td>
+              <td>不同中间件默认值可能不一样，换 RMW 时行为可能跟着变。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>另外还有给时钟（<code>ClockQoS</code>）和 <code>/rosout</code> 日志（<code>RosoutQoS</code>）用的专用预设，以及动作状态用的预设。日常自己写节点，最常碰到的是默认、传感器和服务这三种。截止时间、寿命、租约在这些常用预设里都保持默认；活性则是系统默认。</p>
+
+      <h3>兼容规则：两端对不上就收不到</h3>
+      <p>发布者和订阅者的 QoS 是分开设的，而且必须兼容才会建立连接。模型叫「请求对提供」（Request vs Offered）：订阅者请求的是它能接受的最低质量，发布者提供的是它能给出的最高质量。订阅者不能比发布者更苛刻，否则连不上，消息不会过去。同一发布者可以同时服务多套不同但都兼容的订阅者。</p>
+      <p>可靠性怎么配对：</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>发布者提供</th><th>订阅者请求</th><th>能否连接</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Best effort</td><td>Best effort</td><td>可以</td></tr>
+            <tr><td>Best effort</td><td>Reliable</td><td>不可以</td></tr>
+            <tr><td>Reliable</td><td>Best effort</td><td>可以</td></tr>
+            <tr><td>Reliable</td><td>Reliable</td><td>可以</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>持久性怎么配对：</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>发布者提供</th><th>订阅者请求</th><th>能否连接</th><th>结果</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Volatile</td><td>Volatile</td><td>可以</td><td>只收订阅之后的新消息</td></tr>
+            <tr><td>Volatile</td><td>Transient local</td><td>不可以</td><td>没有通信</td></tr>
+            <tr><td>Transient local</td><td>Volatile</td><td>可以</td><td>只收新消息，不补历史</td></tr>
+            <tr><td>Transient local</td><td>Transient local</td><td>可以</td><td>能收新消息，也能拿到发布者保留的旧样本</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout tip"><span class="label">最常见的坑</span>
+        <p>传感器预设是 Best effort，而创建订阅时如果什么都不写，用的是默认的 Reliable。这两端对不上，话题名和消息类型都正确，也仍然收不到图或点。两边都改成 <code>SensorDataQoS</code>（或都用 Best effort）才能连上。若要做类似 ROS 1 latch 的「晚到也能拿到最近状态」，发布和订阅都必须用 Transient local，只改发布端不够。</p>
+      </div>
+      <p>截止时间和租约时长也有类似规则：订阅者要求的时限不能比发布者更严。发布者是默认（相当于不限制），订阅者却设了一个具体截止时间，这样也不兼容。活性方面，发布者若只是 Automatic，订阅者却要求 Manual by topic，同样连不上；反过来可以。</p>
+      <p>只要有一项不兼容，整个连接都不会建立。可靠性对了、持久性错了，照样没有消息。可以用 <code>ros2 topic info -v /话题名</code> 查看当前发布者和订阅者各自的 QoS。</p>
+
+      <h3>QoS 事件</h3>
+      <p>部分策略会在出错或超时时发出事件（<code>QoS event</code> <span class="ipa" lang="en-fonipa">/ɪˈvent/</span>），可以给发布者或订阅者挂回调来处理，方式和收消息类似。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>端</th><th>事件（英文）</th><th>什么时候发生</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>发布者</td><td>Offered deadline missed <span class="ipa" lang="en-fonipa">/ˈɒfəd ˈdedlaɪn mɪst/</span></td><td>没有在截止时间内发布下一条</td></tr>
+            <tr><td>发布者</td><td>Liveliness lost <span class="ipa" lang="en-fonipa">/ˈlaɪvlɪnəs lɒst/</span></td><td>没能在租约时长内表明还活着</td></tr>
+            <tr><td>发布者</td><td>Offered incompatible QoS <span class="ipa" lang="en-fonipa">/ˈɒfəd ˌɪnkəmˈpætəbəl ˌkjuː əʊ ˈes/</span></td><td>碰到一个请求更苛刻、因而连不上的订阅者</td></tr>
+            <tr><td>订阅者</td><td>Requested deadline missed <span class="ipa" lang="en-fonipa">/rɪˈkwestɪd ˈdedlaɪn mɪst/</span></td><td>没有在截止时间内收到下一条</td></tr>
+            <tr><td>订阅者</td><td>Liveliness changed <span class="ipa" lang="en-fonipa">/ˈlaɪvlɪnəs tʃeɪndʒd/</span></td><td>发现有发布者失去了活性</td></tr>
+            <tr><td>订阅者</td><td>Requested incompatible QoS <span class="ipa" lang="en-fonipa">/rɪˈkwestɪd ˌɪnkəmˈpætəbəl ˌkjuː əʊ ˈes/</span></td><td>碰到一个提供的质量不够、因而连不上的发布者</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="param">参数与启动文件</h2>
+      <p>参数（<code>parameter</code>）挂在某个节点上，比如话题名、串口号、发布周期。可以在代码里声明默认值，也可以在启动时传入，或事后用 <code>ros2 param get /节点名 参数名</code>、<code>ros2 param set /节点名 参数名 值</code> 改。</p>
+      <p>启动文件（<code>launch file</code>）用来一次拉起多个节点，并写好参数、命名空间（<code>namespace</code>）和话题重映射（<code>remap</code>）。命令是 <code>ros2 launch 包名 启动文件</code>。板子上的相机链、雷达节点，后面就是靠 launch 或工作流把一组节点一起拉起来的。</p>
+
+      <h2 id="usage">日常用法</h2>
+      <p>下面是在已经安装 ROS 2 Humble 的终端里，从建包到跑起来的最小步骤。路径和包名都是例子。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">终端用法（Humble）</span></div>
+        <pre><code><span class="comment"># 让当前终端认识系统里的 ROS 2 Humble</span>
+source /opt/ros/humble/setup.bash
+
+<span class="comment"># 创建工作空间，源码放在 src 里</span>
+mkdir -p ~/ros2_ws/src
+cd ~/ros2_ws/src
+
+<span class="comment"># 创建一个 C++ 包，包名 demo_pkg，并声明依赖 rclcpp 和 std_msgs</span>
+ros2 pkg create --build-type ament_cmake --dependencies rclcpp std_msgs demo_pkg
+
+<span class="comment"># 回到工作空间根目录，只编译这一个包</span>
+cd ~/ros2_ws
+colcon build --packages-select demo_pkg
+
+<span class="comment"># 让当前终端认识刚刚编出来的包；每次新开终端都要再执行</span>
+source install/setup.bash
+
+<span class="comment"># 运行包里的可执行文件 talker（节点名在程序内部设置）</span>
+ros2 run demo_pkg talker
+
+<span class="comment"># 另开一个已经 source 过的终端，看当前有哪些节点</span>
+ros2 node list
+
+<span class="comment"># 看有哪些话题，以及 /chatter 上正在流什么</span>
+ros2 topic list
+ros2 topic echo /chatter
+
+<span class="comment"># 加 -v 查看发布者和订阅者各自的 QoS，用来排查两端连不上</span>
+ros2 topic info -v /chatter
+
+<span class="comment"># 若写了启动文件，可以用它同时拉起 talker 和 listener</span>
+ros2 launch demo_pkg talker_listener.launch.py</code></pre>
+      </div>
+      <div class="callout note"><span class="label">两个 source</span>
+        <p>先 <code>source /opt/ros/humble/setup.bash</code>，工作空间编译完再 <code>source ~/ros2_ws/install/setup.bash</code>。只做第一个，系统自带的包能用，你自己编的包还找不到；新开的终端默认两边都不记得，要重新 source。</p>
+      </div>
+
+      <h2 id="pseudo">伪代码</h2>
+      <p>下面不是某个真实源文件，而是把「节点怎么创建、怎么发布、怎么订阅、怎么提供服务、怎么设 QoS」写成可读的步骤。注释写在对应代码的上一行。真正写 C++ 时用 <code>rclcpp</code>，写 Python 时用 <code>rclpy</code>，结构和这里是同一套。</p>
+
+      <h3>发布者节点</h3>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">伪代码 · talker 节点</span></div>
+        <pre><code><span class="comment"># 初始化 ROS 2 客户端库，整个进程只做一次</span>
+ros.init()
+
+<span class="comment"># 创建一个名叫 talker 的节点（node）</span>
+node = Node(name="talker")
+
+<span class="comment"># 在话题 /chatter 上发布字符串消息，类型是 std_msgs/msg/String</span>
+publisher = node.create_publisher(
+    type=String,
+    topic="/chatter",
+    queue_size=10
+)
+
+<span class="comment"># 每 0.5 秒发一条；真实代码里常用定时器 timer</span>
+every 0.5 seconds:
+    <span class="comment"># 新建一条消息（message）</span>
+    msg = String()
+    <span class="comment"># 往消息字段里填要发送的内容</span>
+    msg.data = "hello"
+    <span class="comment"># 发布到话题，订阅者会在回调里收到</span>
+    publisher.publish(msg)
+
+<span class="comment"># 程序退出前关掉客户端库</span>
+ros.shutdown()</code></pre>
+      </div>
+
+      <h3>订阅者节点</h3>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">伪代码 · listener 节点</span></div>
+        <pre><code><span class="comment"># 收到一条消息时会走进这个回调 callback</span>
+function on_message(msg):
+    <span class="comment"># 这里只打印字符串字段，实际项目里会做计算或再发布</span>
+    print(msg.data)
+
+<span class="comment"># 初始化 ROS 2</span>
+ros.init()
+
+<span class="comment"># 创建一个名叫 listener 的节点</span>
+node = Node(name="listener")
+
+<span class="comment"># 订阅同一个话题、同一种消息类型，否则和 talker 对不上</span>
+node.create_subscription(
+    type=String,
+    topic="/chatter",
+    callback=on_message,
+    queue_size=10
+)
+
+<span class="comment"># spin 会一直等待并分发回调；没有它，订阅者收不到消息</span>
+node.spin()
+
+ros.shutdown()</code></pre>
+      </div>
+
+      <h3>服务端与客户端</h3>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">伪代码 · 加法服务</span></div>
+        <pre><code><span class="comment"># 服务端：收到请求 request，填好应答 response</span>
+function on_add(request, response):
+    response.sum = request.a + request.b
+    return response
+
+<span class="comment"># 服务端节点提供名为 /add_two_ints 的服务</span>
+server = Node(name="add_server")
+server.create_service(
+    type=AddTwoInts,
+    name="/add_two_ints",
+    callback=on_add
+)
+<span class="comment"># 同样需要 spin，否则没人处理请求</span>
+server.spin()
+
+
+<span class="comment"># 客户端：创建到同一服务名、同一类型的 client</span>
+client_node = Node(name="add_client")
+client = client_node.create_client(
+    type=AddTwoInts,
+    name="/add_two_ints"
+)
+
+<span class="comment"># 填请求字段并发出调用，然后等待应答</span>
+request.a = 2
+request.b = 3
+response = client.call(request)
+print(response.sum)</code></pre>
+      </div>
+
+      <h3>给发布和订阅加上 QoS</h3>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">伪代码 · QoS</span></div>
+        <pre><code><span class="comment"># 发布传感器数据时，用传感器预设：尽力而为，只要最新</span>
+qos_pub = SensorDataQoS()
+publisher = node.create_publisher(
+    type=Image,
+    topic="/camera/image",
+    qos=qos_pub
+)
+
+<span class="comment"># 订阅端必须用兼容的 QoS</span>
+<span class="comment"># 若这里用默认的 Reliable，而发布端是 BestEffort，两端不会连接</span>
+qos_sub = SensorDataQoS()
+node.create_subscription(
+    type=Image,
+    topic="/camera/image",
+    callback=on_frame,
+    qos=qos_sub
+)
+
+<span class="comment"># 也可以从默认配置改某一项，不必所有字段都手写</span>
+qos_latch = QoS(history=KeepLast, depth=1)
+qos_latch.reliability = Reliable
+<span class="comment"># TransientLocal 让晚加入的订阅者还能拿到最近的状态</span>
+qos_latch.durability = TransientLocal
+
+<span class="comment"># 要真正补到历史，订阅端也必须是 TransientLocal</span>
+status_pub = node.create_publisher(
+    type=String,
+    topic="/status",
+    qos=qos_latch
+)</code></pre>
+      </div>
+
+      <h3>启动文件在做什么</h3>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">伪代码 · launch</span></div>
+        <pre><code><span class="comment"># 启动文件不是节点本身，它负责把一组节点按约定拉起来</span>
+launch:
+    <span class="comment"># 运行 demo_pkg 包里的 talker 可执行文件</span>
+    run package="demo_pkg", executable="talker"
+    <span class="comment"># 再拉起 listener，两个节点通过 /chatter 对话</span>
+    run package="demo_pkg", executable="listener"</code></pre>
+      </div>
+
+      <h2 id="branches">基础知识后面的分支</h2>
+      <p>基础讲的是通用约定。真正做业务时，会在这上面长出专用栈。第一根分支是导航包（Nav2）。后面要写 SLAM、MoveIt 这些，也从这里往下加。</p>
+      <div class="branch-panel">
+        <div class="branch-root">ROS 基础知识</div>
+        <div class="branch-stem"></div>
+        <div class="branch-cards">
+          <a class="card" href="ros-nav.html">
+            <h3>导航包</h3>
+            <p>Navigation 2（Nav2）：地图、定位、规划、跟随和动作接口。</p>
+            <div class="meta">阅读 →</div>
+          </a>
+        </div>
+      </div>
+
+      <h2 id="board">和这块板的关系</h2>
+      <p>把上面这些词对到地平线 RDK X3 上：Humble 是底，TogetheROS / xros 叠在上面，用来拉相机工作流；毫米波雷达的节点是另外挂在原生 Humble 上的。相机链、雷达链都是「若干节点 + 若干话题 + 启动方式」。人物离开检测在荣品 RV1126B 上走 Python + RKNN，不走 ROS，不要和这页混着看。</p>
+      <p>下面是已经写好的对照文档，基础看完可以接着往项目里走。</p>
+      <div class="cards two" style="max-width:none;">
+        <a class="card" href="../../platforms/horizon/index.html">
+          <h3>地平线 Horizon / RDK X3</h3>
+          <p>这块板的平台入口。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+        <a class="card" href="../../platforms/horizon/environment.html">
+          <h3>板端系统与 ROS 环境</h3>
+          <p>Humble、TogetheROS 和路径各自谁在用。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+        <a class="card" href="../../platforms/horizon/tros.html">
+          <h3>TogetheROS / xros 与 Humble</h3>
+          <p>工作流和原生 ROS 2 怎么分工。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+        <a class="card" href="../../projects/mmwave-radar/ros/index.html">
+          <h3>先看懂全貌 · 毫米波雷达 ROS</h3>
+          <p>相机链和雷达链如何并行。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+      </div>
+      <p class="site-foot">嵌吧！兄弟 · 嵌入式知识 · 项目 · 机械 · AI 模型 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>拉起导航与排错 · 嵌吧！兄弟</title>
+  <link rel="stylesheet" href="../../assets/site.css?v=20261116a" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="请回首页用 ⌘K 搜索">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>嵌入式知识</h4>
+      <nav>
+        <a href="../../embedded/index.html">总览</a>
+      </nav>
+      <h4>模块应用</h4>
+      <nav>
+        <a href="../../embedded/apps/index.html">模块应用总览</a>
+        <a href="../../embedded/apps/ros.html">ROS 基础知识</a>
+        <a href="../../embedded/apps/ros-nav.html" class="branch">导航包</a>
+        <a href="../../embedded/apps/ros-nav-tf.html" class="branch branch2">把车接进 TF</a>
+        <a href="../../embedded/apps/ros-nav-map.html" class="branch branch2">建图与地图文件</a>
+        <a href="../../embedded/apps/ros-nav-run.html" class="branch branch2 active">拉起导航与排错</a>
+        <a href="../../embedded/apps/ros-nav-sim.html" class="branch branch2">用虚拟车学习</a>
+        <a href="../../embedded/apps/ros-nav-control.html" class="branch branch2">规划与运控</a>
+        <a href="../../embedded/apps/ros-nav-arch.html" class="branch branch2">小车本体架构</a>
+        <a href="../../embedded/apps/qt.html">Qt</a>
+        <a href="../../embedded/apps/av.html">音视频知识</a>
+        <a href="../../embedded/apps/yolo.html">YOLO 相关</a>
+      </nav>
+      <h4>驱动</h4>
+      <nav>
+        <a href="../../embedded/drivers/index.html">驱动总览</a>
+        <a href="../../embedded/drivers/wifi.html">WiFi 驱动</a>
+        <a href="../../embedded/drivers/bluetooth.html">蓝牙驱动</a>
+        <a href="../../embedded/drivers/camera.html" class="branch">摄像头驱动</a>
+        <a href="../../embedded/drivers/camera-dts.html" class="branch branch2">把 Sensor 写进设备树</a>
+        <a href="../../embedded/drivers/camera-sensor.html" class="branch branch2">Sensor 子设备驱动</a>
+        <a href="../../embedded/drivers/camera-run.html" class="branch branch2">拉起出图与排错</a>
+        <a href="../../embedded/drivers/imu.html">IMU 驱动</a>
+        <a href="../../embedded/drivers/display.html">屏幕驱动</a>
+      </nav>
+      <h4>ISP</h4>
+      <nav>
+        <a href="../../embedded/isp/index.html">ISP 总览</a>
+        <a href="../../embedded/isp/calibration.html">基础标定</a>
+        <a href="../../embedded/isp/pipeline.html">流程</a>
+        <a href="../../embedded/isp/algorithms.html">内部转换算法</a>
+      </nav>
+      <h4>电机控制</h4>
+      <nav>
+        <a href="../../embedded/motor/index.html">电机控制</a>
+      </nav>
+      <h4>分类</h4>
+      <nav>
+        <a href="../../index.html">嵌吧！兄弟首页</a>
+        <a href="../../embedded/index.html">嵌入式知识</a>
+        <a href="../../projects/index.html">项目</a>
+        <a href="../../mechanics/index.html">机械</a>
+        <a href="../../models/index.html">AI模型</a>
+      </nav>
+    </aside>
+    <main class="content content-map">
+      <div class="page-head">
+        <span class="badge">Nav2 入门 3 / 3</span>
+        <h1>拉起导航与排错</h1>
+        <p>地图有了，就把 Nav2 整栈拉起来，发一个目标，看车会不会走。走不动时，按下面的清单查，而不是先猛调算法插件（plugin <span class="ipa" lang="en-fonipa">/ˈplʌɡɪn/</span>）。</p>
+      </div>
+      <p>入门路径：<a href="ros-nav.html">总览</a> → <a href="ros-nav-tf.html">把车接进 TF</a> → <a href="ros-nav-map.html">建图与地图文件</a> → <span class="path-now">拉起导航与排错</span></p>
+
+      <div class="learn-box">
+        <div class="learn-title">先定调</div>
+        <p>入门用官方 <code>nav2_bringup</code>（<span class="ipa" lang="en-fonipa">/næv tuː ˈbrɪŋʌp/</span>）的启动文件和一份改过的参数。先只改和你的车、话题、地图有关的项：车体坐标系、激光话题、半径或外形、速度上限、是不是仿真时间。规划器和控制器插件先用官方默认，等车能走到点，再考虑细调。</p>
+      </div>
+
+      <div class="term-box" id="vocab">
+        <div class="learn-title">本页术语 · 读音与意思</div>
+        <p class="ipa-note">音标用国际音标（IPA <span class="ipa" lang="en-fonipa">/ˌaɪ piː ˈeɪ/</span>）。能当单词读的就按单词标，例如 SLAM、Humble；缩写若是逐字母读，就按字母标，例如 URDF、AMCL。下面按英语里常见读法标注，方便对照着念。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>术语</th><th>音标</th><th>意思</th></tr>
+            </thead>
+            <tbody>
+            <tr><td><code>bringup</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈbrɪŋʌp/</span></td><td>拉起、启动整套导航。官方入口是 <code>nav2_bringup</code>。</td></tr>
+            <tr><td><code>parameter</code> / <code>params</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/pəˈræmɪtə/</span></td><td>参数。入门先改车体坐标系、激光话题、外形和速度等项。</td></tr>
+            <tr><td><code>plugin</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈplʌɡɪn/</span></td><td>插件。规划器、控制器的具体算法。入门先用官方默认。</td></tr>
+            <tr><td><code>lifecycle</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈlaɪfsaɪkəl/</span></td><td>生命周期。节点要先配置、再激活，通常由 <code>lifecycle_manager</code> 统一管。</td></tr>
+            <tr><td><code>launch</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/lɔːntʃ/</span></td><td>启动文件。例如 <code>bringup_launch.py</code>。</td></tr>
+            <tr><td><code>footprint</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈfʊtprɪnt/</span></td><td>外形轮廓。也可用 <code>robot_radius</code>（半径 /ˈreɪdiəs/）近似成一个圆。</td></tr>
+            <tr><td><code>inflation</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ɪnˈfleɪʃən/</span></td><td>膨胀。在障碍周围再扩出一圈安全距离，键名是 <code>inflation_radius</code>。</td></tr>
+            <tr><td><code>costmap</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈkɒstmæp/</span></td><td>代价地图。全局和局部各一张，规划器和控制器都看它。</td></tr>
+            <tr><td><code>action</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈækʃən/</span></td><td>动作。给 Nav2 发目标用的接口，入门就是 <code>NavigateToPose</code>。</td></tr>
+            <tr><td><code>NavigateToPose</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈnævɪɡeɪt tə pəʊz/</span></td><td>导航到一个位姿。目标必须写在 <code>map</code> 坐标系里。</td></tr>
+            <tr><td><code>pose</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/pəʊz/</span></td><td>位姿：位置加朝向。</td></tr>
+            <tr><td><code>orientation</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌɔːriənˈteɪʃən/</span></td><td>朝向。代码里常用四元数（quaternion）表示。</td></tr>
+            <tr><td><code>quaternion</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/kwəˈtɜːniən/</span></td><td>四元数。用来表示三维旋转，入门例子里 <code>w: 1.0</code> 表示没有转动。</td></tr>
+            <tr><td><code>RViz</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ɑː ˈvɪz/</span></td><td>ROS 的三维可视化工具。可显示地图、代价地图、路径，并用目标工具点位姿。</td></tr>
+            <tr><td><code>cmd_vel</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/kəˈmɑːnd vəˈlɒsəti/</span></td><td>速度指令。控制器发出，底盘订阅执行。</td></tr>
+            <tr><td><code>topic</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈtɒpɪk/</span></td><td>话题。激光、速度这些数据都走话题。</td></tr>
+            <tr><td><code>DWB</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌdiː ˌdʌbəljuː ˈbiː/</span></td><td>Nav2 里常见的局部控制器插件之一，由 Dynamic Window Approach 发展而来。入门先不要换。</td></tr>
+            <tr><td><code>RPP</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌɑː piː ˈpiː/</span></td><td>Regulated Pure Pursuit，另一种常见控制器插件。入门同样先保持默认。</td></tr>
+            <tr><td><code>use_sim_time</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/juːz sɪm taɪm/</span></td><td>是否使用仿真时间。仿真里全为真，真车里全为假，相关节点必须一致。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <h2 id="ready">启动前这几样要齐</h2>
+      <ul>
+        <li><code>odom → base_link → laser_link</code> 已通，激光话题在跳。</li>
+        <li>手上有一张可用的地图 yaml（上一页保存的那种）。</li>
+        <li>底盘确实在听速度指令，话题名常见是 <code>/cmd_vel</code>，若不是，后面要重映射。</li>
+        <li>已经安装 Humble 的 Nav2，常见元包名是 <code>ros-humble-navigation2</code>。</li>
+      </ul>
+
+      <h2 id="params">参数先改哪几项</h2>
+      <p>官方示例在 <code>nav2_bringup</code> 的 <code>nav2_params.yaml</code>。入门做法是复制一份出来改，不要直接改安装目录里的文件。下面这些名字是你几乎一定要核对的：</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>要核对的项</th><th>英文 / 常见键</th><th>音标</th><th>入门时怎么填</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>仿真时间</td><td><code>use_sim_time</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/juːz sɪm taɪm/</span></td><td>仿真里一律 <code>true</code>，真车一律 <code>false</code>。所有相关节点必须一致。</td></tr>
+            <tr><td>车体坐标系</td><td><code>robot_base_frame</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈrəʊbɒt beɪs freɪm/</span></td><td>和 URDF 里的车体名字一致，常见是 <code>base_link</code>。</td></tr>
+            <tr><td>全局 / 里程计坐标系</td><td><code>global_frame</code>、<code>odom_frame</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈɡləʊbəl freɪm/；/ˈəʊdɒm freɪm/</span></td><td>一般是 <code>map</code> 和 <code>odom</code>，不要自己另起一套名字，除非整条 TF 都改了。</td></tr>
+            <tr><td>激光话题</td><td><code>scan_topic</code> 或观测源里的 <code>topic</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/skæn ˈtɒpɪk/</span></td><td>必须是你车上正在发布的扫描话题，常见 <code>/scan</code>。</td></tr>
+            <tr><td>外形</td><td><code>robot_radius</code> 或 <code>footprint</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈrəʊbɒt ˈreɪdiəs/；/ˈfʊtprɪnt/</span></td><td>按车的真实尺寸写。写小了会擦墙，写得过大就到处规划失败。</td></tr>
+            <tr><td>膨胀</td><td><code>inflation_radius</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ɪnˈfleɪʃən ˈreɪdiəs/</span></td><td>障碍外扩的安全距离。入门先用示例值，通道特别窄再减小。</td></tr>
+            <tr><td>速度上限</td><td>如 <code>max_vel_x</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/mæks vəˈlɒsəti/</span></td><td>先写得保守一点，能走稳再加快。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>参数文件很长，里面还有规划器、控制器插件名。入门先不要换插件，默认能走通，再谈换 DWB、RPP 或调代价地图图层。</p>
+
+      <h2 id="launch">把栈拉起来</h2>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">终端用法（Humble）</span></div>
+        <pre><code><span class="comment"># 让当前终端认识 Humble</span>
+source /opt/ros/humble/setup.bash
+
+<span class="comment"># 用官方 bringup 加载你的地图和你改过的参数</span>
+<span class="comment"># 仿真时再加 use_sim_time:=true</span>
+ros2 launch nav2_bringup bringup_launch.py \
+  map:=/home/you/maps/demo_map.yaml \
+  params_file:=/home/you/nav2_params.yaml
+
+<span class="comment"># 看生命周期节点是否都在，并抽查定位是否已是激活态</span>
+ros2 lifecycle nodes
+ros2 lifecycle get /amcl
+
+<span class="comment"># 确认导航动作已经出现</span>
+ros2 action list
+
+<span class="comment"># 再确认地图到车体的 TF 已经通</span>
+ros2 run tf2_ros tf2_echo map base_link</code></pre>
+      </div>
+      <p>启动文件会让 <code>lifecycle_manager</code>（<span class="ipa" lang="en-fonipa">/ˈlaɪfsaɪkəl ˈmænɪdʒə/</span>，生命周期管理器）去配置并激活地图、定位、代价地图、规划、控制、行为树这些节点。若 <code>/amcl</code> 还停在未配置或未激活，先看启动终端里的报错，不要急着发目标。</p>
+
+      <h2 id="goal">怎么发一个目标</h2>
+      <p>最直观的是打开 RViz（<span class="ipa" lang="en-fonipa">/ɑː ˈvɪz/</span>），加 Nav2 相关显示（地图、代价地图、路径、机器人模型），用 Nav2 的目标工具在地图空白处点一个位姿。也可以用动作接口（action <span class="ipa" lang="en-fonipa">/ˈækʃən/</span>），和总览页的伪代码是同一件事：</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">发一个 NavigateToPose</span></div>
+        <pre><code><span class="comment"># 目标必须在 map 坐标系里；x、y 要落在地图空闲区域，不要点进墙里</span>
+ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
+  "{pose: {header: {frame_id: map}, pose: {position: {x: 1.0, y: 0.5, z: 0.0}, orientation: {w: 1.0}}}}"
+
+<span class="comment"># 若开始跟路径，这里应能看到线速度或角速度在变</span>
+ros2 topic echo /cmd_vel</code></pre>
+      </div>
+      <p>发成功后，行为树会先规划、再跟随。RViz 里通常能看到一条全局路径，车头转向目标。若动作立刻被拒绝或一直等待，转到下面的清单，按顺序查。</p>
+
+      <h2 id="debug">走不动时先查这些</h2>
+      <ol class="steps">
+        <li>
+          <strong>生命周期有没有全部激活</strong>
+          用 <code>ros2 lifecycle nodes</code> 和 <code>ros2 lifecycle get /节点名</code> 看。有节点没激活，动作服务器往往根本不接目标。
+        </li>
+        <li>
+          <strong>TF 是否完整</strong>
+          再跑一次 <code>tf2_echo map base_link</code> 和 <code>base_link laser_link</code>。超时就回到第一页，不要先改规划器。
+        </li>
+        <li>
+          <strong>激光有没有进代价地图</strong>
+          确认扫描话题名和参数里写的一样，并且消息的 <code>frame_id</code> 在 TF 树里。RViz 里看局部代价地图，开车或搬个障碍，格子应跟着变。
+        </li>
+        <li>
+          <strong>定位是不是丢了</strong>
+          车在 RViz 里若和墙对不齐，或来回扭，先检查初始位姿：在 RViz 里给 AMCL 设一个大致正确的起始位姿，再发目标。
+        </li>
+        <li>
+          <strong>目标是不是根本不可达</strong>
+          点进障碍、点到地图外、或膨胀半径把窄通道全封死，规划器会直接失败。换一个明显空旷的点试试。
+        </li>
+        <li>
+          <strong>速度有没有送到车上</strong>
+          <code>/cmd_vel</code> 有数据但车不动，多半是话题名和底盘不一致，需要重映射。车上没数据，则是控制器没在发，再往回查前面几步。
+        </li>
+        <li>
+          <strong>仿真时间是否一致</strong>
+          有的节点 <code>use_sim_time</code> 为真，有的为假，TF 和传感器都会像“卡住”。仿真全真，真车全假。
+        </li>
+      </ol>
+      <div class="callout tip"><span class="label">入门到这里就可以先停</span>
+        <p>能在自己的地图上发一个目标、车能走到，入门就算跑通了。规划器插件怎么换、代价地图图层怎么细调，属于下一阶段，等这条最小路径稳定后再写。</p>
+      </div>
+
+      <p><a href="ros-nav-map.html">← 上一步：建图与地图文件</a> · <a href="ros-nav.html">回到导航包总览</a></p>
+      <p class="site-foot">嵌吧！兄弟 · 嵌入式知识 · 项目 · 机械 · AI 模型 · 命令请按 BSP/SDK 核对</p>
+    </main>
+
+  </div>
+</body>
+</html>

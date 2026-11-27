@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>排错 · 毫米波雷达 ROS · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>学习路径</h4>
+      <nav>
+        <a href="index.html">先看懂全貌</a>
+        <a href="environment.html">设备环境与参数</a>
+        <a href="camera.html">相机工作流</a>
+        <a href="radar.html">雷达 ROS 节点</a>
+        <a href="messages.html">消息与话题全表</a>
+        <a href="code.html">关键代码精读</a>
+        <a href="web.html">网页与 rosbridge</a>
+        <a href="deploy.html">构建与部署</a>
+        <a href="files.html">源码与板端文件全表</a>
+        <a href="debug.html" class="active">排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 毫米波雷达</a>
+        <a href="../../../platforms/horizon/index.html">平台 · 地平线 X3</a>
+        <a href="../../../platforms/horizon/tros.html">TogetheROS / xros</a>
+        <a href="../../../platforms/horizon/environment.html">平台环境路径</a>
+        <a href="../../person-leave/index.html">人物离开（RV1126B，不走 ROS）</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>排错</h1>
+        <p>先分链，再查服务、端口、串口和话题。命令都来自仓库或现场记录。</p>
+        
+      </div>
+<div class="learn-box"><div class="learn-title">这一层在做什么</div>
+<p>排错先分清是相机链、雷达链，还是只是网页连错了端口。下面的命令都在仓库 README、Euro Expo README 或现场修复记录里出现过。设备当前若不在线，先把命令记在这里，连上后再跑。全部只读查看即可，不要为了「试一下」去停服务或改配置，除非你自己明确要那样做。</p>
+</div>
+
+<h2>先看服务在不在</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">systemctl（README / 安装脚本）</span></div><pre><code>systemctl is-active saas_workflow.service iwr-rosbridge.service iwr-radar-ros2.service
+# 清洁部署现场再加上：
+systemctl is-active euro-expo-pose-web.service
+systemctl status iwr-radar-ros2.service iwr-rosbridge.service --no-pager
+systemctl cat iwr-radar-ros2.service iwr-rosbridge.service
+# 确认节点对 configure 只有 After、没有 Requires：
+systemctl show iwr-radar-ros2.service -p Requires,After
+</code></pre></div>
+
+<h2>看日志</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">journalctl（Euro Expo README 与现场记录用过的形式）</span></div><pre><code>journalctl -u iwr-radar-ros2.service -u iwr-rosbridge.service -n 200 --no-pager
+journalctl -f -u iwr-radar-ros2.service
+# 步态计时诊断（评估节点日志，需工作流在跑）
+journalctl -f -o cat | grep --line-buffered -E &#x27;\[WALK_(FRAME|TIMING)\]&#x27; | tee /tmp/walk_timing.log
+# 腿配对诊断
+journalctl -f -o cat | grep --line-buffered -E &#x27;\[LEG_PAIR(_CONFIG|_DIAG)?\]|\[WALK_TIMING\]|\[WALK_CYCLE\]|\[WALK_PEOPLE\]&#x27; | tee /tmp/leg_pairing.log
+</code></pre></div>
+
+<h2>端口与网页</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">ss / curl（安装脚本与 README）</span></div><pre><code>ss -ltn | grep -E &#x27;:8000|:8001|:8080|:9090&#x27;
+curl -fsS -o /dev/null http://127.0.0.1:8000/TogetheROS/
+curl -fsS -o /dev/null http://127.0.0.1:8000/iwr/
+curl -fsS -o /dev/null http://127.0.0.1:8000/iwr/bed.html
+# isolated / 交叉部署则把 8000 换成 8001
+</code></pre></div>
+
+<h2>串口与 USB</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">设备节点（README、start_radar.sh、排查记录）</span></div><pre><code>ls -l /dev/iwr-radar-cli /dev/iwr-radar-data
+# 规则未生效时可看原始 tty
+ls -l /dev/ttyUSB* /dev/serial/by-id/ 2&gt;/dev/null
+dmesg -T | tail -n 80
+# 2026-11-02 记录：灯亮但主题 0 帧，数据口 read 连续 0 字节，
+# 常与 sensorStart 回执后的 USB disconnect / 重新枚举一起出现。
+# 排查记录要求先做硬件对照（供电、线、口），不要根据灯亮判断数据链路正常。
+</code></pre></div>
+
+<h2>ROS 话题与节点</h2>
+<p>先 source 正确的发行版，再 source 对应工作空间。雷达链用 Humble + <code>/opt/iwr/ros2_ws/install</code>；看相机话题还需 source tros/xros 以及相机工作空间（清洁部署是 <code>/root/Euro_Expo_Pose_apps_ws/install</code>）。</p>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">仓库与 Euro Expo README 中的话题检查</span></div><pre><code>source /opt/ros/humble/setup.bash
+source /opt/iwr/ros2_ws/install/setup.bash
+timeout 10 ros2 topic hz /iwr/raw_frames
+timeout 10 ros2 topic hz /iwr/vitals
+ros2 topic echo /iwr/vitals --once
+ros2 node list
+ros2 param get /iwr_radar_node radar_transmit_enabled
+
+# 相机链（source 相机工作空间之后；hz 要分开测）
+ros2 node list
+ros2 topic info /image_raw/compressed --verbose
+ros2 topic info /img_h264 --verbose
+ros2 topic hz /image_raw/compressed
+ros2 topic hz /img_h264
+# README：网页预览正常并不能证明 H.264 录像流存在。
+</code></pre></div>
+
+<h2>对上过的典型现象</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>现象</th><th>记录里的方向</th><th>出处</th></tr></thead>
+<tbody>
+<tr><td>页面 Connected，但雷达帧率为 0，串口 read 也是 0 字节</td><td>先确认 USB 是否在 sensorStart 后掉线重枚举；灯亮不等于数据口有流。优先换线、换口或带供电的集线器，保持软件配置不变再对比。</td><td>雷达无输出排查_20261102.md（设备 10.8.5.179）</td></tr>
+<tr><td>开机后页面完全调不了雷达参数</td><td>曾经是 configure 服务失败，Requires 拖死了 iwr-radar-ros2。现源码只保留 After。用 <code>systemctl show … -p Requires,After</code> 确认。</td><td>雷达节点独立启动修复_20261103.md</td></tr>
+<tr><td>停止后再启动触发 MSS Exception</td><td>不要在已初始化硬件上重下全量波形；应走 sensorStart 0。热改参数会被节点拒绝。异常后需按板复位，不要继续重配置。</td><td>hot-restart-fix/修复说明_20261102.md</td></tr>
+<tr><td>相机页看起来像旧界面</td><td>硬刷新；pose-page.js 带 cache-bust 查询参数。</td><td>Euro Expo README</td></tr>
+<tr><td>增量安装后相机脚本被改</td><td>安装结束会 sha256sum 校验 main.js / render.js；失败即脚本退出。可从 <code>/var/backups/iwr-sidecar-latest</code> 指向的目录恢复。</td><td>install_existing_togethe_ros.sh</td></tr>
+</tbody>
+</table></div>
+<div class="callout note"><span class="label">不要把 Jazzy 工作空间和板端 Humble 混 source</span>
+<p>在电脑 WSL 里 source <code>/opt/ros/jazzy</code> 再 ssh 到板上，并不会自动让板端变成 Jazzy；反过来，也不要用主机 Jazzy 编出来的节点替换板上 Humble 的 <code>iwr_radar_node</code>。</p></div>
+
+      <div class="footer-nav">
+<a href="files.html"><span class="dir">上一页</span>源码与板端文件全表</a>
+<a href="../index.html"><span class="dir">返回</span>毫米波雷达项目</a>
+</div>
+
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 本套 ROS 讲解以仓库源码与部署脚本为准</p>
+    </main>
+  </div>
+</body>
+</html>

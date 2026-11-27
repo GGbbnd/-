@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>地平线 Horizon · 平台 · 知识库</title>
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>平台</h4>
+      <nav>
+        <a href="../index.html">平台总览</a>
+        <a href="../rv1126/index.html">RV1126</a>
+        <a href="index.html" class="active">地平线 Horizon</a>
+        <a href="environment.html">板端系统与 ROS 环境</a>
+        <a href="tros.html">TogetheROS / xros</a>
+      </nav>
+      <h4>挂接项目</h4>
+      <nav>
+        <a href="../../projects/mmwave-radar/index.html">毫米波雷达</a>
+        <a href="../../projects/mmwave-radar/ros/index.html">ROS 框架讲解</a>
+      </nav>
+      <h4>对照</h4>
+      <nav>
+        <a href="../../projects/person-leave/index.html">人物离开（RV1126B，不走 ROS）</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Platform</span>
+        <h1>地平线 Horizon · RDK X3</h1>
+        <p>这是毫米波雷达项目所依赖的平台：板上跑 ROS 2 Humble，再叠加 TogetheROS / xros 的相机工作流与网页。</p>
+        
+      </div>
+
+<div class="learn-box"><div class="learn-title">先记住三句话</div>
+<p>① 这套 ROS 跑在<strong>地平线 RDK X3</strong> 上，发行版是 <strong>ROS 2 Humble</strong>，再叠一层地平线的 TogetheROS（仓库里也叫 xros）。电脑 WSL 里的 <code>/opt/ros/jazzy</code> 是宿主开发环境，不是板端。</p>
+<p>② 毫米波雷达项目在这块板上跑两条并行链：相机链由 TogetheROS 工作流拉起；雷达链是独立的 C++ ROS 2 sidecar，增量安装时不要停相机工作流。</p>
+<p>③ 荣品 RV1126B 上的人物离开检测走 Python + RKNN，不走这套 ROS。两套栈的路径、端口、模型都不要串用。</p>
+</div>
+
+<h2>这块平台提供什么</h2>
+<p>地平线 RDK X3 在本知识库里是「能力底座」：它提供 Ubuntu 上的 ROS 2 Humble、地平线视觉与编码节点（MIPI 相机、hobot_codec、mono2d 人体关键点）、以及 TogetheROS / xros 的工作流界面和网页。毫米波雷达项目声明依赖这块平台，而不是反过来把平台写进某一个项目首页里。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>层</th><th>板端路径（脚本里出现的形式）</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>原生 ROS 2 Humble</td><td><code>/opt/ros/humble/setup.bash</code></td><td>雷达节点 <code>iwr-radar-ros2.service</code>、rosbridge、以及增量安装的前置检查都先 source 这一层。</td></tr>
+<tr><td>TogetheROS / xros Humble</td><td><code>/opt/tros/humble/setup.bash</code> 或 <code>/opt/xros/humble/setup.bash</code></td><td>清洁部署与相机包构建、工作流库、人体模型默认搜索路径。两套路径在源码里并存，见环境页。</td></tr>
+<tr><td>雷达 sidecar</td><td><code>/opt/iwr</code> 与 <code>/opt/iwr/ros2_ws/install/setup.bash</code></td><td>IWR 源码、配置、预置波形、colcon 安装产物。</td></tr>
+</tbody>
+</table></div>
+
+<h2>本平台文档</h2>
+<div class="cards two">
+  <a class="card" href="environment.html"><div class="icon">径</div><h3>板端系统与 ROS 环境</h3><p>发行版、/opt 路径、source 顺序、交叉编译 ABI 注意，以及写作时设备不在线的说明。</p><div class="meta">阅读 →</div></a>
+  <a class="card" href="tros.html"><div class="icon">流</div><h3>TogetheROS / xros</h3><p>它和原生 Humble 的关系、workflow JSON、saas_workflow.service，以及为什么相机链不要直接 ros2 launch。</p><div class="meta">阅读 →</div></a>
+</div>
+<h2>挂在这个平台上的项目</h2>
+<div class="cards two">
+  <a class="card" href="../../projects/mmwave-radar/index.html"><div class="icon">雷</div><h3>毫米波雷达</h3><p>TI IWR 雷达 + Euro Expo 相机工作流，完整 ROS 框架讲解。</p><div class="meta">进入项目 →</div></a>
+  <a class="card" href="../../projects/mmwave-radar/ros/index.html"><div class="icon">课</div><h3>从这里上课</h3><p>教师讲解：运行时图、话题、消息、代码、部署与排错。</p><div class="meta">开始学习路径 →</div></a>
+</div>
+<div class="callout note"><span class="label">和 RV1126B 的界限</span>
+<p>人物离开检测的模型、板端目录 <code>/userdata/rv_person_presence/</code>、网页端口 8766，都属于荣品 RV1126B 项目，不在 X3 的 ROS 图里。X3 上的「离床 / 在床」是相机工作流里的一个应用模式，再加上雷达页通过 rosbridge 订阅 <code>/iwr/vitals</code>，两套算法尚未做跨传感器融合——这是仓库 README 写明的限制。</p></div>
+
+      <div class="footer-nav">
+<a href="../index.html"><span class="dir">上级</span>平台总览</a>
+<a href="environment.html"><span class="dir">下一页</span>板端系统与 ROS 环境</a>
+</div>
+
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 本套 ROS 讲解以仓库源码与部署脚本为准</p>
+    </main>
+  </div>
+</body>
+</html>

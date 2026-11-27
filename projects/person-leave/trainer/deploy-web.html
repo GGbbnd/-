@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>怎么上板出网页 · 训练师交付 · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>人物离开 · 看懂交付</h4>
+      <nav>
+                <a href="index.html">先看懂全貌</a>
+        <a href="files.html">交付文件全表</a>
+        <a href="board-push.html">板端推送与参数</a>
+        <a href="models.html">三种模型文件</a>
+        <a href="train-params.html">训练参数</a>
+        <a href="operators.html">算子是什么</a>
+        <a href="code.html">代码在干什么</a>
+        <a href="tests.html">测试图与结果</a>
+        <a href="deploy-web.html" class="active">怎么上板出网页</a>
+        <a href="train-debug.html">优化与排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 人物离开</a>
+        <a href="../../../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../../../topics/training.html">专题 · 模型训练</a>
+        <a href="../../../topics/operators.html">专题 · 算子</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>怎么上板出网页</h1>
+        <p>从转换、预处理对齐，到 ADB 打开 8766 网页——按交付包真实路径写。</p>
+      </div>
+
+<div class="learn-box"><div class="learn-title">目标画面</div><p>摄像头画面出现在电脑浏览器里，框出人，并能看到有人/无人状态。当前实现是：板子只听自己的 127.0.0.1，电脑用 ADB 把 8766 端口转过来。</p></div>
+
+<h2>链路（对照交付）</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">从模型到网页</span></div><pre>best.pt → best.onnx → 自训练_公开人体_rv1126b_fp.rknn
+/dev/video22 → 旋转 → letterbox → NPU → [1,5,3549]
+→ 置信度过滤 → NMS → presence 状态机 → HTTP(/stream,/status)
+→ adb forward tcp:8766 → 浏览器 http://127.0.0.1:8766/</pre></div>
+
+<h2>上板前先对齐的三件事</h2>
+<ol class="steps">
+  <li><strong>颜色与排布</strong>：摄像头常见 BGR；模型要 RGB。ONNX 侧多是浮点 NCHW；本包 RKNN 配置了 mean=0、std=255，板端传 RGB uint8 NHWC——别两侧都除 255。</li>
+  <li><strong>坐标回映</strong>：letterbox 补边后，框要去掉 pad 再按缩放还原到原图。</li>
+  <li><strong>别覆盖系统模型</strong>：实验模型放 <code>/userdata/rv_person_presence/custom_person_fp.rknn</code>；系统原件 <code>/opt/models/yolov8n.rknn</code> 留着。</li>
+</ol>
+
+<h2>转换（WSL · 已有环境）</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">PowerShell 示例：生成新文件，不覆盖交付 RKNN</span></div><pre>wsl.exe -d Ubuntu -- /opt/rv1126b/rknn_person_venv/bin/python \
+  &quot;/mnt/e/项目/毫米波雷达/rv人物离开检测/训练师交付_人体检测_部署学习/03_代码示例/03_转换RKNN.py&quot; \
+  --onnx &quot;/mnt/e/项目/.../01_模型文件/best.onnx&quot; \
+  --output &quot;/mnt/e/项目/.../01_模型文件/示例重新转换.rknn&quot;</pre></div>
+
+<h2>打开网页（服务已部署时）</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">ADB</span></div><pre>adb devices -l
+adb -s 87f8a24d5a81534d shell python3 /userdata/rv_person_presence/manage_custom.py status
+adb -s 87f8a24d5a81534d shell python3 /userdata/rv_person_presence/manage_custom.py start
+adb -s 87f8a24d5a81534d forward tcp:8766 tcp:8766
+# 浏览器打开 http://127.0.0.1:8766/</pre></div>
+<div class="callout note"><span class="label">网络范围</span><p>这不是局域网直播。只有你这台电脑经 ADB 转发才看得到。板子重启后要重新 start；USB 重连后要重新 forward。</p></div>
+
+<h2>状态机（离开怎么判）</h2>
+<ul>
+  <li><strong>present</strong>：当前帧检到人</li>
+  <li><strong>checking</strong>：暂时看不到人，但还没满 3 秒</li>
+  <li><strong>absent</strong>：连续无人达到设定秒数</li>
+  <li><strong>unknown</strong>：画面或推理超过约 4 秒没更新——必须显示未知，不能当成无人</li>
+</ul>
+<p>完整逻辑见 <a href="code.html">presence_core.py</a>。</p>
+
+      <div class="footer-nav">
+        <a href="../index.html"><span class="dir">上级</span>人物离开检测</a>
+        <a href="index.html"><span class="dir">目录</span>先看懂全貌</a>
+      </div>
+      <p class="site-foot">知识库目的：让你看懂交付物与端侧链路 · 学习验证用，非正式安全产品</p>
+    </main>
+  </div>
+</body>
+</html>

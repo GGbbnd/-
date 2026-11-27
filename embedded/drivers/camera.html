@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>摄像头驱动 · 嵌吧！兄弟</title>
+  <link rel="stylesheet" href="../../assets/site.css?v=20261116a" />
+</head>
+<body>
+    <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="请回首页用 ⌘K 搜索">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>嵌入式知识</h4>
+      <nav>
+        <a href="../../embedded/index.html">总览</a>
+      </nav>
+      <h4>模块应用</h4>
+      <nav>
+        <a href="../../embedded/apps/index.html">模块应用总览</a>
+        <a href="../../embedded/apps/ros.html">ROS 基础知识</a>
+        <a href="../../embedded/apps/ros-nav.html" class="branch">导航包</a>
+        <a href="../../embedded/apps/ros-nav-tf.html" class="branch branch2">把车接进 TF</a>
+        <a href="../../embedded/apps/ros-nav-map.html" class="branch branch2">建图与地图文件</a>
+        <a href="../../embedded/apps/ros-nav-run.html" class="branch branch2">拉起导航与排错</a>
+        <a href="../../embedded/apps/ros-nav-sim.html" class="branch branch2">用虚拟车学习</a>
+        <a href="../../embedded/apps/ros-nav-control.html" class="branch branch2">规划与运控</a>
+        <a href="../../embedded/apps/ros-nav-arch.html" class="branch branch2">小车本体架构</a>
+        <a href="../../embedded/apps/qt.html">Qt</a>
+        <a href="../../embedded/apps/av.html">音视频知识</a>
+        <a href="../../embedded/apps/yolo.html">YOLO 相关</a>
+      </nav>
+      <h4>驱动</h4>
+      <nav>
+        <a href="../../embedded/drivers/index.html">驱动总览</a>
+        <a href="../../embedded/drivers/wifi.html">WiFi 驱动</a>
+        <a href="../../embedded/drivers/bluetooth.html">蓝牙驱动</a>
+        <a href="../../embedded/drivers/camera.html" class="branch active">摄像头驱动</a>
+        <a href="../../embedded/drivers/camera-dts.html" class="branch branch2">把 Sensor 写进设备树</a>
+        <a href="../../embedded/drivers/camera-sensor.html" class="branch branch2">Sensor 子设备驱动</a>
+        <a href="../../embedded/drivers/camera-run.html" class="branch branch2">拉起出图与排错</a>
+        <a href="../../embedded/drivers/imu.html">IMU 驱动</a>
+        <a href="../../embedded/drivers/display.html">屏幕驱动</a>
+      </nav>
+      <h4>ISP</h4>
+      <nav>
+        <a href="../../embedded/isp/index.html">ISP 总览</a>
+        <a href="../../embedded/isp/calibration.html">基础标定</a>
+        <a href="../../embedded/isp/pipeline.html">流程</a>
+        <a href="../../embedded/isp/algorithms.html">内部转换算法</a>
+      </nav>
+      <h4>电机控制</h4>
+      <nav>
+        <a href="../../embedded/motor/index.html">电机控制</a>
+      </nav>
+      <h4>分类</h4>
+      <nav>
+        <a href="../../index.html">嵌吧！兄弟首页</a>
+        <a href="../../embedded/index.html">嵌入式知识</a>
+        <a href="../../projects/index.html">项目</a>
+        <a href="../../mechanics/index.html">机械</a>
+        <a href="../../models/index.html">AI模型</a>
+      </nav>
+    </aside>
+    <main class="content content-map">
+      <div class="page-head">
+        <span class="badge">Linux 6.1 · RV1126B</span>
+        <h1>摄像头驱动</h1>
+        <p>从 Sensor、MIPI CSI-2、CIF 到 ISP 和 <code>/dev/video</code>，先看清整条驱动栈，再按入门三步把一颗 Sensor 写进设备树、写进子设备驱动，并拉起出图。</p>
+      </div>
+
+      <div class="learn-box">
+        <div class="learn-title">先定调</div>
+        <p>这是荣品 RV1126B 上 Linux 6.1 的通用 / 板级摄像头驱动栈，不是某个私有包名。资料来自研究归档（原路径 <code>E:\项目存档文件\文件\研究文件\linux6.1摄像头驱动\linux6.1摄像头驱动</code>），里面是解析文档、设备树和驱动源码的合集，不是一份已经在某块板上跑着的完整 SDK。下面的节点名、寄存器和命令，都按这份资料里能核对到的来写。GMSL、自动对焦、帧同步细讲、IQ 标定和 ISP 内部算法，这一支先不展开。</p>
+      </div>
+
+      <div class="mindmap-panel" id="pipeline">
+        <div class="mm-bar">
+          <strong>摄像头驱动链路思维导图</strong>
+          <span>点击分支可跳到对应讲解；窄屏可左右滑动。</span>
+        </div>
+        <div class="mindmap-scroll">
+          <svg class="mindmap" viewBox="0 0 1080 720" xmlns="http://www.w3.org/2000/svg" aria-label="摄像头驱动链路思维导图">
+  <circle class="mm-core-glow" cx="540" cy="360" r="86"/>
+  <a href="#flow">
+    <title>摄像头驱动栈</title>
+    <rect class="mm-core-bg" x="420" y="318" width="240" height="84" rx="42"/>
+    <text class="mm-core-t" x="540" y="355" text-anchor="middle">摄像头驱动</text>
+    <text class="mm-core-s" x="540" y="376" text-anchor="middle">Linux 6.1 · RV1126B</text>
+  </a>
+  <a href="#sensor">
+<title>Sensor 与控制通路</title>
+<path class="mm-line" d="M 440 360 C 430 360, 430 160, 420 160"/>
+<path class="mm-line mm-child" d="M 250 160 C 239 160, 239 126, 228 126"/>
+<path class="mm-line mm-child" d="M 250 160 C 239 160, 239 160, 228 160"/>
+<path class="mm-line mm-child" d="M 250 160 C 239 160, 239 194, 228 194"/>
+<rect class="mm-main" x="250" y="135" width="170" height="50" rx="12"/>
+<text class="mm-title" x="335" y="152" text-anchor="middle">传感器</text>
+<text class="mm-en" x="335" y="170" text-anchor="middle">Sensor · I2C</text>
+<rect class="mm-kid" x="28" y="112.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="128" y="130" text-anchor="middle">SC132GS / SC533HGS</text>
+<rect class="mm-kid" x="28" y="146.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="128" y="164" text-anchor="middle">MCLK / reset GPIO</text>
+<rect class="mm-kid" x="28" y="180.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="128" y="198" text-anchor="middle">V4L2 subdev</text>
+</a>
+  <a href="#flow">
+<title>MIPI CSI-2 数据通路</title>
+<path class="mm-line" d="M 440 360 C 430 360, 430 520, 420 520"/>
+<path class="mm-line mm-child" d="M 250 520 C 239 520, 239 486, 228 486"/>
+<path class="mm-line mm-child" d="M 250 520 C 239 520, 239 520, 228 520"/>
+<path class="mm-line mm-child" d="M 250 520 C 239 520, 239 554, 228 554"/>
+<rect class="mm-main" x="250" y="495" width="170" height="50" rx="12"/>
+<text class="mm-title" x="335" y="512" text-anchor="middle">MIPI 接收</text>
+<text class="mm-en" x="335" y="530" text-anchor="middle">CSI-2 · DPHY</text>
+<rect class="mm-kid" x="28" y="472.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="128" y="490" text-anchor="middle">2 lane 数据通道</text>
+<rect class="mm-kid" x="28" y="506.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="128" y="524" text-anchor="middle">DPHY1/2/4/5</text>
+<rect class="mm-kid" x="28" y="540.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="128" y="558" text-anchor="middle">mipi0–3_csi2</text>
+</a>
+  <a href="#flow">
+<title>CIF 与 DMA</title>
+<path class="mm-line" d="M 640 360 C 650 360, 650 160, 660 160"/>
+<path class="mm-line mm-child" d="M 830 160 C 841 160, 841 126, 852 126"/>
+<path class="mm-line mm-child" d="M 830 160 C 841 160, 841 160, 852 160"/>
+<path class="mm-line mm-child" d="M 830 160 C 841 160, 841 194, 852 194"/>
+<rect class="mm-main" x="660" y="135" width="170" height="50" rx="12"/>
+<text class="mm-title" x="745" y="152" text-anchor="middle">摄像头接口</text>
+<text class="mm-en" x="745" y="170" text-anchor="middle">CIF · rkcif</text>
+<rect class="mm-kid" x="852" y="112.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="952" y="130" text-anchor="middle">硬件 DMA 写入</text>
+<rect class="mm-kid" x="852" y="146.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="952" y="164" text-anchor="middle">sditf 桥到 ISP</text>
+<rect class="mm-kid" x="852" y="180.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="952" y="198" text-anchor="middle">CIF RAW /dev/video</text>
+</a>
+  <a href="#flow">
+<title>ISP 与用户态</title>
+<path class="mm-line" d="M 640 360 C 650 360, 650 520, 660 520"/>
+<path class="mm-line mm-child" d="M 830 520 C 841 520, 841 486, 852 486"/>
+<path class="mm-line mm-child" d="M 830 520 C 841 520, 841 520, 852 520"/>
+<path class="mm-line mm-child" d="M 830 520 C 841 520, 841 554, 852 554"/>
+<rect class="mm-main" x="660" y="495" width="170" height="50" rx="12"/>
+<text class="mm-title" x="745" y="512" text-anchor="middle">处理与出图</text>
+<text class="mm-en" x="745" y="530" text-anchor="middle">ISP · V4L2</text>
+<rect class="mm-kid" x="852" y="472.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="952" y="490" text-anchor="middle">rkisp V39 / NV12</text>
+<rect class="mm-kid" x="852" y="506.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="952" y="524" text-anchor="middle">VB2 / IOMMU</text>
+<rect class="mm-kid" x="852" y="540.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="952" y="558" text-anchor="middle">用户态 /dev/video</text>
+</a>
+</svg>
+        </div>
+      </div>
+
+      <h2 id="terms">中英文对照与读音</h2>
+      <p>读设备树、驱动和抓图命令时，这些词几乎都会用英文出现。先记中文意思和读音，再认原词。</p>
+      <p class="ipa-note">音标用国际音标（IPA <span class="ipa" lang="en-fonipa">/ˌaɪ piː ˈeɪ/</span>）。能当单词读的就按单词标，例如 Sensor、lane；缩写若是逐字母读，就按字母标，例如 CIF、V4L2、I2C。下面按英语里常见读法标注。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>中文</th><th>英文</th><th>音标</th><th>一句话</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>传感器</td><td><code>Sensor</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈsensə/</span></td><td>摄像头前端芯片。本资料主干是 SC132GS（单色）和 SC533HGS（彩色）。</td></tr>
+            <tr><td>移动产业处理器接口</td><td><code>MIPI</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈmɪpi/</span></td><td>这里主要指 MIPI CSI-2 这条图像数据总线，不是 I2C 控制线。</td></tr>
+            <tr><td>摄像头串行接口 2</td><td><code>CSI-2</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌsiː es aɪ ˈtuː/</span></td><td>Camera Serial Interface 2，Sensor 把像素送进 SoC 的协议。</td></tr>
+            <tr><td>CSI</td><td><code>CSI</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌsiː es ˈaɪ/</span></td><td>常用来简称上面这条接收通路，资料里还会写到 DPHY。</td></tr>
+            <tr><td>数据通道</td><td><code>lane</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/leɪn/</span></td><td>MIPI 的数据通道。本树四路都是 2 lane，设备树写 <code>data-lanes = &lt;1 2&gt;</code>。</td></tr>
+            <tr><td>内部集成电路总线</td><td><code>I2C</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌaɪ tuː ˈsiː/</span></td><td>用来读写 Sensor 寄存器、识别芯片 ID，和 MIPI 走的不是同一组线。</td></tr>
+            <tr><td>Video for Linux 2</td><td><code>V4L2</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌviː fɔː ˈel tuː/</span></td><td>Linux 摄像头的用户态接口。抓图走 <code>/dev/videoX</code>，调 Sensor 走 <code>/dev/v4l-subdevX</code>。</td></tr>
+            <tr><td>子设备</td><td><code>sub-device</code>（常写 <code>subdev</code>）</td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/sʌb dɪˈvaɪs/</span></td><td>V4L2 里 Sensor 的角色。开流、设格式、写曝光，都是在这个子设备上完成的。</td></tr>
+            <tr><td>媒体控制器</td><td><code>media controller</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈmiːdiə kənˈtrəʊlə/</span></td><td>把 Sensor、DPHY、CIF、ISP 连成拓扑。查看用 <code>media-ctl</code>。</td></tr>
+            <tr><td>瑞芯微摄像头接口</td><td><code>CIF</code>（<code>rkcif</code>）</td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌsiː aɪ ˈef/</span></td><td>资料里的全称是 Camera Interface，Rockchip 摄像头接口。内核路径在 <code>drivers/media/platform/rockchip/cif/</code>，负责把 MIPI 数据 DMA 进内存，并经 sditf 桥给 ISP。</td></tr>
+            <tr><td>图像信号处理器</td><td><code>ISP</code>（<code>rkisp</code>）</td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌaɪ es ˈpiː/</span></td><td>Image Signal Processor。本平台是 V39。CIF 送来 RAW，ISP 处理后常见输出 NV12。</td></tr>
+            <tr><td>videobuf2</td><td><code>VB2</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌviː biː ˈtuː/</span></td><td>内核用来管理采集缓冲区的框架，用户态 <code>REQBUFS</code> / <code>DQBUF</code> 对应的就是它。</td></tr>
+            <tr><td>直接内存访问</td><td><code>DMA</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌdiː em ˈeɪ/</span></td><td>Direct Memory Access。CIF / ISP 用硬件把像素写入内存，不是 CPU 做 memcpy。</td></tr>
+            <tr><td>输入输出内存管理单元</td><td><code>IOMMU</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌaɪ əʊ em ˈem juː/</span></td><td>给 DMA 做地址映射和越界保护。格式或缓冲区大小不对时，常见就是页错误，表现为 0 字节帧。</td></tr>
+            <tr><td>设备树</td><td><code>device tree</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/dɪˈvaɪs triː/</span></td><td>描述这块板上 I2C 地址、时钟、复位脚和 CSI 连接关系的文件。</td></tr>
+            <tr><td>设备树源文件</td><td><code>DTS</code> / <code>DTSI</code> / <code>DTB</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌdiː tiː ˈes/；DTSI /ˌdiː tiː es ˈaɪ/；DTB /ˌdiː tiː ˈbiː/</span></td><td>源文件、可被包含的片段、编译后的二进制。本页只讲 DTS / DTSI，不从 <code>.dtb</code> 反推。</td></tr>
+            <tr><td>时钟</td><td><code>clock</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/klɒk/</span></td><td>本树里 Sensor 的时钟名叫 <code>xvclk</code>，由 CRU 的 <code>CLK_MIPIx_OUT2IO</code> 提供。</td></tr>
+            <tr><td>传感器主时钟</td><td><code>MCLK</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/em klɒk/</span></td><td>打到 Sensor 上的主时钟。SC132GS 驱动按 24 MHz 来配，SC533HGS 模式表里是 27 MHz。</td></tr>
+            <tr><td>复位</td><td><code>reset</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/rɪˈset/</span></td><td>本树只写了 <code>reset-gpios</code>，没有 <code>pwdn-gpios</code>。SC132 是低有效，SC533 是高有效。</td></tr>
+            <tr><td>通用输入输出</td><td><code>GPIO</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌdʒiː piː aɪ ˈəʊ/</span></td><td>这里主要用作复位，以及 PWM0 CH5 输出的帧同步触发。</td></tr>
+            <tr><td>原始图像</td><td><code>RAW</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/rɔː/</span></td><td>未经 ISP 处理的传感器数据。CIF 原始节点输出的就是这类。</td></tr>
+            <tr><td>拜耳阵列</td><td><code>Bayer</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈbeɪə/</span></td><td>彩色 Sensor 常见的像素排列。SC533HGS 报 <code>SBGGR12</code>；资料建议 SC132GS 走 ISP 时改报 <code>SBGGR10</code>。</td></tr>
+            <tr><td>高动态范围</td><td><code>HDR</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌeɪtʃ diː ˈɑː/</span></td><td>本树两颗主干 Sensor 实际都是线性模式。接口里可以有 HDR 配置，不等于已经在用。</td></tr>
+            <tr><td>帧同步</td><td><code>frame sync</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/freɪm sɪŋk/</span></td><td>多路一起出帧。设备树里用 PWM0 CH5 做触发，详细实现这一支先不写。</td></tr>
+            <tr><td>自动对焦</td><td><code>AF</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌeɪ ˈef/</span></td><td>autofocus。资料里还有 VCM 镜头驱动，属于后面的分支。</td></tr>
+            <tr><td>音圈电机</td><td><code>VCM</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌviː siː ˈem/</span></td><td>voice coil motor，用来推镜头做对焦。</td></tr>
+            <tr><td>端点</td><td><code>endpoint</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈendpɔɪnt/</span></td><td>设备树里连接两段媒体链路的端口末端，靠 <code>remote-endpoint</code> 成对出现。</td></tr>
+            <tr><td>焊盘 / 垫</td><td><code>pad</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/pæd/</span></td><td>media / subdev 上的连接点，格式协商发生在 pad 上。</td></tr>
+            <tr><td>格式</td><td><code>format</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈfɔːmæt/</span></td><td>分辨率、总线码（如 <code>Y10_1X10</code>、<code>SBGGR12</code>）和像素格式。</td></tr>
+            <tr><td>数据流</td><td><code>stream</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/striːm/</span></td><td>开流、停流。驱动里对应 <code>s_stream</code>，用户态对应 <code>STREAMON</code> / <code>STREAMOFF</code>。</td></tr>
+            <tr><td>输入输出控制</td><td><code>ioctl</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈaɪɒktl/</span></td><td>用户态和驱动说话的系统调用，例如 <code>VIDIOC_S_FMT</code>、Rockchip 的 <code>RKMODULE_*</code>。</td></tr>
+            <tr><td>sysfs 接口</td><td><code>sysfs</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈsɪsɛfs/</span></td><td>调试时直接读的内核属性，例如 CIF 的 <code>fps</code>、<code>rkcif_debug</code>。</td></tr>
+            <tr><td>流水线</td><td><code>pipeline</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈpaɪplaɪn/</span></td><td>从 Sensor 到 <code>/dev/video</code> 的整条采集链路。</td></tr>
+            <tr><td>采集</td><td><code>capture</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈkæptʃə/</span></td><td>资料里的 capture 在这里按「采集」来理解，例如 <code>cif_capture.c</code>。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="flow">整条链路</h2>
+      <p>资料把 CIF 放在 Sensor 和 ISP 中间：控制走 I2C，像素走 MIPI CSI-2。CIF 用硬件 DMA 把 RAW 写入内存；需要处理后的 YUV 时，再经 sditf 桥（零拷贝共享内存）交给 ISP。用户态既可以打开 CIF 原始节点，也可以打开 ISP 输出节点。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">资料里的数据通路（以 SC132 为例）</span></div>
+        <pre><code><span class="comment"># I2C 只负责控制：读写寄存器、识别芯片 ID、开关流</span>
+Sensor（sc132gs / sc533hgs / 也可对照 imx、os04e10）
+        │
+        │  MIPI CSI-2 数据（本树 2 lane）
+        ▼
+DPHY  →  mipiX_csi2  →  cif_mipi_inX（CIF / rkcif）
+        │
+        ├─ CIF 原始节点  /dev/video1X（或资料里实测的 video11、video33）
+        │    输出 RAW（GREY / Y10 / Bayer）
+        │
+        └─ sditf 桥（rkcif_mipi_lvdsX_sditf）
+               │  dma-buf 零拷贝，CIF→ISP 不做像素 memcpy
+               ▼
+           rkisp-virX（本平台 ISP 为 V39）
+               │
+               ├─ /dev/video5X（资料里常见 video44 / 52 / 60 / 68）
+               │    处理后的 NV12 / YUV
+               │
+               └─ isp-stats / isp-params
+                    给用户态 rkaiq 做 3A 闭环，算法不在内核里</code></pre>
+      </div>
+      <p>四路在设备树注释里的接法是：CAM0 SC533@0x32 走 DPHY1 / mipi0 / rkcif_mipi_lvds / isp_vir0；CAM1 SC132@0x33 走 DPHY2 / mipi1 / lvds1 / vir1；CAM2、CAM3 则接到 DPHY4/5 和 mipi2/3。链路频率在解析文档里写成 SC132 360 Mbps、SC533 972 Mbps（对应驱动里 180 MHz / 486 MHz 的 link freq）。</p>
+      <div class="callout tip"><span class="label">SC132 必须分清两条出路</span>
+        <p>资料的关键结论：SC132GS 在驱动源码里默认报 <code>MEDIA_BUS_FMT_Y10_1X10</code>（单色 10bit）。RV1126B 的 sditf 不再做旧芯片那种位深转换，ISP V39 的 GREY 又只支持 8bit，按 Y10 直通进 ISP 会触发 IOMMU 页错误，DQBUF 得到 0 字节。短期可以走 CIF RAW 节点出图；长期方案是把 <code>bus_fmt</code> 改成 <code>MEDIA_BUS_FMT_SBGGR10_1X10</code>，让 ISP 按 Bayer 分配缓冲区。</p>
+      </div>
+
+      <h2 id="pack">这份资料里有什么</h2>
+      <p>板名按荣品 RV1126B 来记。设备树源文件叫 <code>ido-evb1126b-v1a-next-sub-mixed.dts</code>，里面包含 <code>ido-evb1126b-v1a_next-sub-mixed.dtsi</code> 和 <code>rv1126b-cam-sub-sc132+sc533.dtsi</code>。主 DTS 里的 <code>model</code> 字符串是 <code>Industio EVB1126B Mixed Camera Board</code>，不要把它理解成这块资料已经在某个固定 IP 的板子上跑着。</p>
+      <p>主干 Sensor 是两颗 SC132GS 加两颗 SC533HGS。同一份归档里还有 OS04E10（海思 / 星宸 MPP 用户态库，不是 V4L2 subdev）和 IMX577 / 586 / 678 / 766，只作对照，不是入门路径。这一支先不写：GMSL、AF / VCM 细讲、帧同步落地方案、IQ 解析、ISP 内部 3A 与调参。ISP 细调以后看 <a href="../isp/index.html">ISP 总览</a>；本页只交代驱动侧怎么把图交给 ISP 和 <code>/dev/video</code>。</p>
+
+      <h2 id="files">真实文件</h2>
+      <p>路径相对这份研究归档的根目录。下面只列已经打开、或在 <code>CIF_ISP_drivers/驱动文件说明.md</code> 里写明职责的文件。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>路径</th><th>做什么</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>摄像头驱动架构总览.md</code></td><td>整份资料的索引、数据通路图和踩坑结论。</td></tr>
+            <tr><td><code>CIF层架构解析.md</code></td><td>CIF 各文件职责、DMA / sditf、调试决策树与命令。</td></tr>
+            <tr><td><code>驱动参数与用户态接口总结.md</code></td><td>SC132 / SC533 / IMX / OS04E10 的格式、控制和 ioctl 对照。</td></tr>
+            <tr><td><code>SC132GS_驱动解析与成像基础.md</code></td><td>SC132GS 驱动与成像基础。</td></tr>
+            <tr><td><code>跨平台通用框架.md</code></td><td>跨平台摄像头驱动的通用抽象，入门时作背景即可。</td></tr>
+            <tr><td><code>CIF_ISP_drivers/驱动文件说明.md</code></td><td>CIF / ISP / Sensor 源文件在内核树中的位置和职责。</td></tr>
+            <tr><td><code>CIF_ISP_drivers/cif_dev.c</code></td><td>CIF 设备初始化，注册 V4L2 与 media 实体、四路 stream 和 sditf。</td></tr>
+            <tr><td><code>CIF_ISP_drivers/cif_capture.c</code></td><td>帧采集与 DMA 地址切换。文件很大，入门只看它在链路里的位置。</td></tr>
+            <tr><td><code>CIF_ISP_drivers/cif_subdev_itf.c</code></td><td>CIF→ISP 桥，格式协商和共享内存。SC132 的 Y10 直通问题出在这里。</td></tr>
+            <tr><td><code>CIF_ISP_drivers/cif_mipi_csi2.c</code></td><td>MIPI CSI-2 接收，回溯到 terminal sensor 并读取 lane 配置。</td></tr>
+            <tr><td><code>CIF_ISP_drivers/cif_hw.c</code>、<code>cif_common.c</code>、<code>cif_luma.c</code></td><td>寄存器封装、缓冲区分配、亮度统计。</td></tr>
+            <tr><td><code>CIF_ISP_drivers/isp_capture_v39.c</code></td><td>RV1126B 用的 ISP V39 采集与输出格式表。</td></tr>
+            <tr><td><code>CIF_ISP_drivers/ISP层架构解析.md</code>、<code>ISP用户态接口与AF调试.md</code>、<code>rkisp.c</code></td><td>ISP 侧架构，以及 video / subdev / 私有 ioctl；本模块只关心驱动交接。</td></tr>
+            <tr><td><code>设备树与驱动源码_2026-07-27/DTS/ido-evb1126b-v1a-next-sub-mixed.dts</code></td><td>主 DTS，设定板名并包含混合配置 dtsi。</td></tr>
+            <tr><td><code>设备树与驱动源码_2026-07-27/DTS/ido-evb1126b-v1a_next-sub-mixed.dtsi</code></td><td>混合板配置，其中 <code>#include "rv1126b-cam-sub-sc132+sc533.dtsi"</code>。</td></tr>
+            <tr><td><code>设备树与驱动源码_2026-07-27/DTS/rv1126b-cam-sub-sc132+sc533.dtsi</code></td><td>四路混搭摄像头的电源、I2C、DPHY、CIF 和 ISP 连接。</td></tr>
+            <tr><td><code>设备树与驱动源码_2026-07-27/驱动/sc132gs_sub.c</code></td><td>SC132GS 的 V4L2 子设备驱动，入门主例子。</td></tr>
+            <tr><td><code>设备树与驱动源码_2026-07-27/驱动/sc533hgs.c</code></td><td>同一块板树上的第二颗 Sensor：SC533HGS。</td></tr>
+            <tr><td><code>调试排查/测试图像功能说明.md</code>、<code>IOMMU问题分析与解决方案.md</code></td><td>测试图案用法，以及 IOMMU 页错误与 0 字节帧。</td></tr>
+            <tr><td><code>sc132md文档/SC132摄像头0字节问题根因分析.md</code>、<code>debug-iic4-zero-frame.md</code>、<code>debug-cam3-no-color.md</code></td><td>实测排错笔记：0 字节、iic4 无帧、cam3 无彩色。</td></tr>
+            <tr><td><code>sc132_recorder/</code></td><td>预览和录制程序、脚本；节点编号要和当前板子对照，不要照抄成唯一标准。</td></tr>
+            <tr><td><code>构建与工具/RV1126B_SubBoard_固件编译与手动配置完整指南.md</code></td><td>固件和板级验证命令；本模块只取摄像头相关部分。</td></tr>
+            <tr><td><code>os04e10_rv1126b/</code></td><td>另一类 Sensor 例子，走 MPP 用户态库。</td></tr>
+            <tr><td><code>IMX驱动_2026-07-27/驱动对比总结.md</code>、<code>内核适配指南.md</code></td><td>可选对照，不是入门三步。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="branch-panel" id="intro">
+        <div class="branch-root">入门实操</div>
+        <div class="branch-stem"></div>
+        <div class="branch-cards">
+          <a class="card" href="camera-dts.html">
+            <h3>1. 把 Sensor 写进设备树</h3>
+            <p>I2C 地址、xvclk、复位 GPIO、CSI endpoint，以及怎样接到 CIF / ISP。</p>
+            <div class="meta">入门第一步 →</div>
+          </a>
+          <a class="card" href="camera-sensor.html">
+            <h3>2. Sensor 子设备驱动</h3>
+            <p>以 SC132GS 为主、SC533HGS 为辅：上电、模式表、格式和开关流。</p>
+            <div class="meta">入门第二步 →</div>
+          </a>
+          <a class="card" href="camera-run.html">
+            <h3>3. 拉起出图与排错</h3>
+            <p>按资料里的 media-ctl / v4l2-ctl 和测试图案出图，再查 0 字节、IOMMU、iic4。</p>
+            <div class="meta">入门第三步 →</div>
+          </a>
+        </div>
+      </div>
+
+      <h2 id="later">后面的分支</h2>
+      <p>这些题目资料里都有，但不是入门三步要一次写完的内容。需要时再另开页面；ISP 细调可以先看已有的 ISP 入口。</p>
+      <ul>
+        <li>AF / VCM：镜头对焦和音圈电机驱动。</li>
+        <li>帧同步：四路 30 fps 对齐、PWM 触发与 Sensor 的 FSYNC 寄存器。</li>
+        <li>GMSL：串行模组链路，本资料的入门树没用它。</li>
+        <li>IQ / 标定与 3A 细调：交给 <a href="../isp/index.html">ISP 总览</a>、<a href="../isp/calibration.html">基础标定</a>、<a href="../isp/pipeline.html">流程</a>。</li>
+      </ul>
+
+      <div class="cards two" style="max-width:none;">
+        <a class="card" href="camera-dts.html">
+          <h3>把 Sensor 写进设备树</h3>
+          <p>入门第一步：对着真实 dtsi 把一颗 Sensor 接进链路。</p>
+          <div class="meta">开始 →</div>
+        </a>
+        <a class="card" href="camera-sensor.html">
+          <h3>Sensor 子设备驱动</h3>
+          <p>入门第二步：SC132GS / SC533HGS 的 V4L2 subdev。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+        <a class="card" href="camera-run.html">
+          <h3>拉起出图与排错</h3>
+          <p>入门第三步：抓帧、测试图案和排查清单。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+        <a class="card" href="../isp/index.html">
+          <h3>ISP 总览</h3>
+          <p>标定、流程和内部算法入口还在占位，驱动侧交接到此为止。</p>
+          <div class="meta">查阅 →</div>
+        </a>
+      </div>
+      <p class="site-foot">嵌吧！兄弟 · 嵌入式知识 · 项目 · 机械 · AI 模型 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

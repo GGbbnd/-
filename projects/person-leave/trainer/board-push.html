@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>板端推送与参数 · 训练师交付 · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>人物离开 · 看懂交付</h4>
+      <nav>
+                <a href="index.html">先看懂全貌</a>
+        <a href="files.html">交付文件全表</a>
+        <a href="board-push.html" class="active">板端推送与参数</a>
+        <a href="models.html">三种模型文件</a>
+        <a href="train-params.html">训练参数</a>
+        <a href="operators.html">算子是什么</a>
+        <a href="code.html">代码在干什么</a>
+        <a href="tests.html">测试图与结果</a>
+        <a href="deploy-web.html">怎么上板出网页</a>
+        <a href="train-debug.html">优化与排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 人物离开</a>
+        <a href="../../../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../../../topics/training.html">专题 · 模型训练</a>
+        <a href="../../../topics/operators.html">专题 · 算子</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>板端推送与参数</h1>
+        <p>板上 /userdata/rv_person_presence 有哪些文件，以及 threshold、延时、摄像头、端口等默认参数。</p>
+      </div>
+
+<div class="learn-box"><div class="learn-title">这一页解决什么</div>
+<p>说清楚两件事：① 板子 <code>/userdata/rv_person_presence/</code> 里该有哪些文件；② 程序跑起来时用哪些参数（含默认值）。</p></div>
+
+<div class="callout tip"><span class="label">对应关系</span>
+<p>交付包里的 <code>自训练_公开人体_rv1126b_fp.rknn</code> 推到板上后文件名是 <code>custom_person_fp.rknn</code>。
+注释版代码在交付包 <code>03_代码示例</code>；板上实际跑的是 <code>板端部署</code> 目录推上去的同名程序。</p></div>
+
+<h2>板上目录里有什么</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>板端路径</th><th>类型</th><th>从哪来</th><th>干什么</th></tr></thead>
+<tbody><tr><td><code>/userdata/rv_person_presence/custom_person_fp.rknn</code></td><td>模型</td><td>来自交付/板端转换的 自训练_公开人体_rv1126b_fp.rknn</td><td>NPU 推理权重；非量化 FP 实验版</td></tr><tr><td><code>/userdata/rv_person_presence/custom_presence_web.py</code></td><td>程序</td><td>板端部署目录同名源码；交付包有注释版 05_…</td><td>摄像头→推理→状态机→HTTP 网页主程序</td></tr><tr><td><code>/userdata/rv_person_presence/presence_core.py</code></td><td>程序</td><td>板端部署 / 交付 03_代码示例 同名</td><td>有人/确认中/无人/未知 状态机</td></tr><tr><td><code>/userdata/rv_person_presence/manage_custom.py</code></td><td>程序</td><td>板端部署同名；交付有注释版 06_…</td><td>start / stop / status 管理脚本</td></tr><tr><td><code>/userdata/rv_person_presence/python/</code></td><td>依赖目录</td><td>板端安装的 RKNNLite 等（wheel 来自板端部署目录）</td><td>sys.path 指向此处，供 import rknnlite</td></tr></tbody></table></div>
+
+<h2>运行参数一览（当前实装默认值）</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>参数</th><th>默认值</th><th>含义</th></tr></thead>
+<tbody><tr><td><code>HOST</code></td><td><strong>127.0.0.1</strong></td><td>只监听本机；电脑靠 ADB 转发访问</td></tr><tr><td><code>PORT</code></td><td><strong>8766</strong></td><td>HTTP 端口；浏览器打开转发后的本机 8766</td></tr><tr><td><code>MODEL</code></td><td><strong>/userdata/rv_person_presence/custom_person_fp.rknn</strong></td><td>加载的自训练模型路径</td></tr><tr><td><code>threshold（默认）</code></td><td><strong>0.65</strong></td><td>置信度阈值；网页可调 0.1～0.9，仅本次运行有效</td></tr><tr><td><code>iou（NMS）</code></td><td><strong>0.45</strong></td><td>去重 IoU；代码 state 里默认 0.45</td></tr><tr><td><code>absent_delay</code></td><td><strong>3 秒</strong></td><td>连续无人多久才判 absent；网页可调 1～30</td></tr><tr><td><code>stale_timeout</code></td><td><strong>4 秒</strong></td><td>画面/推理超时则 unknown，不当成无人</td></tr><tr><td><code>摄像头</code></td><td><strong>/dev/video22</strong></td><td>SC450AI；取流 640×480 NV12</td></tr><tr><td><code>预览方向</code></td><td><strong>逆时针旋转 → 480×640 BGR</strong></td><td>竖屏预览</td></tr><tr><td><code>帧率上限</code></td><td><strong>max-rate=8</strong></td><td>GStreamer videorate 限制</td></tr><tr><td><code>模型输入</code></td><td><strong>416×416 RGB uint8 NHWC</strong></td><td>letterbox + 补边 114；RKNN mean=0 std=255</td></tr><tr><td><code>模型输出</code></td><td><strong>[1,5,3549]</strong></td><td>xywh + person 分数；NMS 在 Python</td></tr><tr><td><code>PID 文件</code></td><td><strong>/tmp/rv_custom_presence.pid</strong></td><td>manage_custom 用来识别本服务</td></tr><tr><td><code>日志</code></td><td><strong>/tmp/rv_custom_presence.log</strong></td><td>stdout/stderr 追加；不存图片</td></tr><tr><td><code>系统原模型</code></td><td><strong>/opt/models/yolov8n.rknn</strong></td><td>未覆盖，保持原样</td></tr></tbody></table></div>
+
+<h2>HTTP 接口</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>接口</th><th>作用</th></tr></thead>
+<tbody><tr><td><code>GET /</code></td><td>返回内嵌监控网页 HTML</td></tr><tr><td><code>GET /stream</code></td><td>multipart JPEG 实时流（内存编码，不落盘）</td></tr><tr><td><code>GET /status</code></td><td>JSON：state/message/count/inference_ms/threshold/delay/frames/model</td></tr><tr><td><code>POST /config</code></td><td>JSON body：threshold、delay；Origin 仅允许 127.0.0.1:8766 / localhost:8766</td></tr></tbody></table></div>
+
+<h2>电脑侧「板端部署」目录（推送源）</h2>
+<p>路径：<code>E:\项目\毫米波雷达\rv人物离开检测\板端部署</code></p>
+<div class="table-wrap"><table>
+<thead><tr><th>文件</th><th>大小</th><th>说明</th></tr></thead>
+<tbody><tr><td><code>custom_presence_web.py</code></td><td>12.1 KB</td><td>板端部署目录文件，用于推送/启动</td></tr><tr><td><code>custom_presence_web_network.py</code></td><td>12.2 KB</td><td>板端部署目录文件，用于推送/启动</td></tr><tr><td><code>manage_custom.py</code></td><td>1.5 KB</td><td>板端部署目录文件，用于推送/启动</td></tr><tr><td><code>presence_core.py</code></td><td>1.3 KB</td><td>板端部署目录文件，用于推送/启动</td></tr><tr><td><code>presence_web.py</code></td><td>9.3 KB</td><td>板端部署目录文件，用于推送/启动</td></tr><tr><td><code>rknn_toolkit_lite2-2.3.2-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl</code></td><td>555.8 KB</td><td>板端部署目录文件，用于推送/启动</td></tr><tr><td><code>ruamel_yaml-0.19.1-py3-none-any.whl</code></td><td>115.3 KB</td><td>板端部署目录文件，用于推送/启动</td></tr><tr><td><code>start.sh</code></td><td>992 B</td><td>板端部署目录文件，用于推送/启动</td></tr><tr><td><code>stop.sh</code></td><td>576 B</td><td>板端部署目录文件，用于推送/启动</td></tr><tr><td><code>test_camera_pipe.py</code></td><td>711 B</td><td>板端部署目录文件，用于推送/启动</td></tr><tr><td><code>test_custom_rknn.py</code></td><td>836 B</td><td>板端部署目录文件，用于推送/启动</td></tr><tr><td><code>test_image_stdin.py</code></td><td>2.2 KB</td><td>板端部署目录文件，用于推送/启动</td></tr><tr><td><code>test_presence_core.py</code></td><td>1005 B</td><td>板端部署目录文件，用于推送/启动</td></tr><tr><td><code>停止板端检测.cmd</code></td><td>278 B</td><td>板端部署目录文件，用于推送/启动</td></tr><tr><td><code>启动板端检测.cmd</code></td><td>341 B</td><td>板端部署目录文件，用于推送/启动</td></tr><tr><td><code>自训练模型部署说明.md</code></td><td>2.6 KB</td><td>板端部署目录文件，用于推送/启动</td></tr><tr><td><code>转换自训练模型.py</code></td><td>1.0 KB</td><td>板端部署目录文件，用于推送/启动</td></tr></tbody></table></div>
+
+<h2>启动 / 停止时实际执行什么</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">ADB</span></div>
+<pre>adb -s 87f8a24d5a81534d shell python3 /userdata/rv_person_presence/manage_custom.py start
+adb -s 87f8a24d5a81534d forward tcp:8766 tcp:8766
+# 浏览器 http://127.0.0.1:8766/
+
+# 停止
+adb -s 87f8a24d5a81534d shell python3 /userdata/rv_person_presence/manage_custom.py stop
+adb -s 87f8a24d5a81534d forward --remove tcp:8766</pre></div>
+
+<div class="callout note"><span class="label">空间与安全</span>
+<p>部署时 <code>/userdata</code> 大约只剩 35 MiB 量级，推送前要再查余量。服务不存摄像头图；未对局域网开放；不是正式安防产品。</p></div>
+
+      <div class="footer-nav">
+        <a href="../index.html"><span class="dir">上级</span>人物离开检测</a>
+        <a href="index.html"><span class="dir">目录</span>先看懂全貌</a>
+      </div>
+      <p class="site-foot">知识库目的：让你看懂交付物与端侧链路 · 学习验证用，非正式安全产品</p>
+    </main>
+  </div>
+</body>
+</html>

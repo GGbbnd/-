@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>导航包 · 嵌吧！兄弟</title>
+  <link rel="stylesheet" href="../../assets/site.css?v=20261116a" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="请回首页用 ⌘K 搜索">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>嵌入式知识</h4>
+      <nav>
+        <a href="../../embedded/index.html">总览</a>
+      </nav>
+      <h4>模块应用</h4>
+      <nav>
+        <a href="../../embedded/apps/index.html">模块应用总览</a>
+        <a href="../../embedded/apps/ros.html">ROS 基础知识</a>
+        <a href="../../embedded/apps/ros-nav.html" class="branch active">导航包</a>
+        <a href="../../embedded/apps/ros-nav-tf.html" class="branch branch2">把车接进 TF</a>
+        <a href="../../embedded/apps/ros-nav-map.html" class="branch branch2">建图与地图文件</a>
+        <a href="../../embedded/apps/ros-nav-run.html" class="branch branch2">拉起导航与排错</a>
+        <a href="../../embedded/apps/ros-nav-sim.html" class="branch branch2">用虚拟车学习</a>
+        <a href="../../embedded/apps/ros-nav-control.html" class="branch branch2">规划与运控</a>
+        <a href="../../embedded/apps/ros-nav-arch.html" class="branch branch2">小车本体架构</a>
+        <a href="../../embedded/apps/qt.html">Qt</a>
+        <a href="../../embedded/apps/av.html">音视频知识</a>
+        <a href="../../embedded/apps/yolo.html">YOLO 相关</a>
+      </nav>
+      <h4>驱动</h4>
+      <nav>
+        <a href="../../embedded/drivers/index.html">驱动总览</a>
+        <a href="../../embedded/drivers/wifi.html">WiFi 驱动</a>
+        <a href="../../embedded/drivers/bluetooth.html">蓝牙驱动</a>
+        <a href="../../embedded/drivers/camera.html" class="branch">摄像头驱动</a>
+        <a href="../../embedded/drivers/camera-dts.html" class="branch branch2">把 Sensor 写进设备树</a>
+        <a href="../../embedded/drivers/camera-sensor.html" class="branch branch2">Sensor 子设备驱动</a>
+        <a href="../../embedded/drivers/camera-run.html" class="branch branch2">拉起出图与排错</a>
+        <a href="../../embedded/drivers/imu.html">IMU 驱动</a>
+        <a href="../../embedded/drivers/display.html">屏幕驱动</a>
+      </nav>
+      <h4>ISP</h4>
+      <nav>
+        <a href="../../embedded/isp/index.html">ISP 总览</a>
+        <a href="../../embedded/isp/calibration.html">基础标定</a>
+        <a href="../../embedded/isp/pipeline.html">流程</a>
+        <a href="../../embedded/isp/algorithms.html">内部转换算法</a>
+      </nav>
+      <h4>电机控制</h4>
+      <nav>
+        <a href="../../embedded/motor/index.html">电机控制</a>
+      </nav>
+      <h4>分类</h4>
+      <nav>
+        <a href="../../index.html">嵌吧！兄弟首页</a>
+        <a href="../../embedded/index.html">嵌入式知识</a>
+        <a href="../../projects/index.html">项目</a>
+        <a href="../../mechanics/index.html">机械</a>
+        <a href="../../models/index.html">AI模型</a>
+      </nav>
+    </aside>
+    <main class="content content-map">
+      <div class="page-head">
+        <span class="badge">ROS 2 Humble · Nav2</span>
+        <h1>导航包</h1>
+        <p>这是 ROS 基础知识后面的第一根分支。讲的是 Navigation 2（<span class="ipa" lang="en-fonipa">/ˌnævɪˈɡeɪʃən tuː/</span>，简称 Nav2 <span class="ipa" lang="en-fonipa">/næv ˈtuː/</span>），Humble（<span class="ipa" lang="en-fonipa">/ˈhʌmbəl/</span>）上常用的导航栈：从地图、定位，到规划、跟路径、发速度。</p>
+      </div>
+
+      <div class="learn-box">
+        <div class="learn-title">先定调</div>
+        <p>Nav2 是一套现成的 ROS 2 包，不是某块板子上的私有文件名。它建立在节点、话题、动作、参数、启动文件和 QoS 这些基础之上。本页按 Humble 上的官方 Nav2 来讲总览：先把概念和接口看清，不要把仿真默认地图当成你车上的文件。要真正上手，按下面的入门三步走——先把车接进 TF，再录地图，最后拉起导航并排错。</p>
+      </div>
+      <div class="callout note"><span class="label">电脑上用虚拟车练</span>
+        <p>若要在电脑上用虚拟车练，走 WSL 里的 <a href="ros-nav-sim.html">Jazzy 仿真页</a>，不要在这块 24.04 上再装 Humble。本页和入门三步仍按 Humble 讲概念；仿真里的规划和运控接口是对得上的。</p>
+      </div>
+      <p><a href="ros.html">← 回到 ROS 基础知识</a></p>
+
+      <div class="branch-panel" id="intro">
+        <div class="branch-root">入门实操</div>
+        <div class="branch-stem"></div>
+        <div class="branch-cards">
+          <a class="card" href="ros-nav-tf.html">
+            <h3>1. 把车接进 TF</h3>
+            <p>URDF、<code>robot_state_publisher</code>，以及 <code>map → odom → base_link</code> 谁来发、怎么检查。</p>
+            <div class="meta">入门第一步 →</div>
+          </a>
+          <a class="card" href="ros-nav-map.html">
+            <h3>2. 建图与地图文件</h3>
+            <p>用 SLAM 录图，保存 <code>.pgm</code> 和 yaml，并看懂里面的字段。</p>
+            <div class="meta">入门第二步 →</div>
+          </a>
+          <a class="card" href="ros-nav-run.html">
+            <h3>3. 拉起导航与排错</h3>
+            <p>官方 bringup、入门要改的参数、发目标，以及走不动时先查什么。</p>
+            <div class="meta">入门第三步 →</div>
+          </a>
+        </div>
+      </div>
+
+      <div class="branch-panel" id="sim">
+        <div class="branch-root">仿真学习</div>
+        <div class="branch-stem"></div>
+        <div class="branch-cards">
+          <a class="card" href="ros-nav-sim.html">
+            <h3>用虚拟车学习</h3>
+            <p>在 WSL 的 Jazzy 里拉起官方 TurtleBot3 仿真，先在电脑上把 Nav2 走通。</p>
+            <div class="meta">电脑仿真 →</div>
+          </a>
+          <a class="card" href="ros-nav-control.html">
+            <h3>规划与运控</h3>
+            <p>看这套仿真默认的 NavFn 规划器和 MPPI 运控器，从目标讲到 /cmd_vel。</p>
+            <div class="meta">接着看 →</div>
+          </a>
+        </div>
+      </div>
+
+      <div class="branch-panel" id="agv-arch">
+        <div class="branch-root">小车本体</div>
+        <div class="branch-stem"></div>
+        <div class="branch-cards">
+          <a class="card" href="ros-nav-arch.html">
+            <h3>小车本体架构</h3>
+            <p>筛选车上真正用到的名词（DDS、行为树、感知融合等），并用思维导图画出从传感器到任务完成的流程。</p>
+            <div class="meta">名词与流程图 →</div>
+          </a>
+        </div>
+      </div>
+
+      <div class="mindmap-panel">
+        <div class="mm-bar">
+          <strong>Nav2 导航包思维导图</strong>
+          <span>点击分支可跳到对应讲解；窄屏可左右滑动。</span>
+        </div>
+        <div class="mindmap-scroll">
+          <svg class="mindmap" viewBox="0 0 1080 720" xmlns="http://www.w3.org/2000/svg" aria-label="Nav2 导航包思维导图">
+  <circle class="mm-core-glow" cx="540" cy="360" r="86"/>
+  <a href="#what">
+    <title>Nav2 是什么</title>
+    <rect class="mm-core-bg" x="430" y="318" width="220" height="84" rx="42"/>
+    <text class="mm-core-t" x="540" y="355" text-anchor="middle">导航包 Nav2</text>
+    <text class="mm-core-s" x="540" y="376" text-anchor="middle">Navigation 2</text>
+  </a>
+  <a href="#map">
+<title>地图、代价地图与坐标变换</title>
+<path class="mm-line" d="M 440 360 C 430 360, 430 160, 420 160"/>
+<path class="mm-line mm-child" d="M 250 160 C 239 160, 239 126, 228 126"/>
+<path class="mm-line mm-child" d="M 250 160 C 239 160, 239 160, 228 160"/>
+<path class="mm-line mm-child" d="M 250 160 C 239 160, 239 194, 228 194"/>
+<rect class="mm-main" x="250" y="135" width="170" height="50" rx="12"/>
+<text class="mm-title" x="335" y="152" text-anchor="middle">地图与坐标</text>
+<text class="mm-en" x="335" y="170" text-anchor="middle">map · tf</text>
+<rect class="mm-kid" x="28" y="112.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="128" y="130" text-anchor="middle">地图 map_server</text>
+<rect class="mm-kid" x="28" y="146.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="128" y="164" text-anchor="middle">代价地图 costmap</text>
+<rect class="mm-kid" x="28" y="180.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="128" y="198" text-anchor="middle">TF 坐标变换</text>
+</a>
+  <a href="#loc">
+<title>定位 localization</title>
+<path class="mm-line" d="M 440 360 C 430 360, 430 520, 420 520"/>
+<path class="mm-line mm-child" d="M 250 520 C 239 520, 239 486, 228 486"/>
+<path class="mm-line mm-child" d="M 250 520 C 239 520, 239 520, 228 520"/>
+<path class="mm-line mm-child" d="M 250 520 C 239 520, 239 554, 228 554"/>
+<rect class="mm-main" x="250" y="495" width="170" height="50" rx="12"/>
+<text class="mm-title" x="335" y="512" text-anchor="middle">定位</text>
+<text class="mm-en" x="335" y="530" text-anchor="middle">localization</text>
+<rect class="mm-kid" x="28" y="472.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="128" y="490" text-anchor="middle">AMCL 定位</text>
+<rect class="mm-kid" x="28" y="506.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="128" y="524" text-anchor="middle">位姿 pose</text>
+<rect class="mm-kid" x="28" y="540.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="128" y="558" text-anchor="middle">里程计 odom</text>
+</a>
+  <a href="#plan">
+<title>规划器与控制器</title>
+<path class="mm-line" d="M 640 360 C 650 360, 650 160, 660 160"/>
+<path class="mm-line mm-child" d="M 830 160 C 841 160, 841 126, 852 126"/>
+<path class="mm-line mm-child" d="M 830 160 C 841 160, 841 160, 852 160"/>
+<path class="mm-line mm-child" d="M 830 160 C 841 160, 841 194, 852 194"/>
+<rect class="mm-main" x="660" y="135" width="170" height="50" rx="12"/>
+<text class="mm-title" x="745" y="152" text-anchor="middle">规划与跟随</text>
+<text class="mm-en" x="745" y="170" text-anchor="middle">planner · controller</text>
+<rect class="mm-kid" x="852" y="112.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="952" y="130" text-anchor="middle">规划器 planner</text>
+<rect class="mm-kid" x="852" y="146.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="952" y="164" text-anchor="middle">控制器 controller</text>
+<rect class="mm-kid" x="852" y="180.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="952" y="198" text-anchor="middle">速度 /cmd_vel</text>
+</a>
+  <a href="#bt">
+<title>行为树与动作接口</title>
+<path class="mm-line" d="M 640 360 C 650 360, 650 520, 660 520"/>
+<path class="mm-line mm-child" d="M 830 520 C 841 520, 841 486, 852 486"/>
+<path class="mm-line mm-child" d="M 830 520 C 841 520, 841 520, 852 520"/>
+<path class="mm-line mm-child" d="M 830 520 C 841 520, 841 554, 852 554"/>
+<rect class="mm-main" x="660" y="495" width="170" height="50" rx="12"/>
+<text class="mm-title" x="745" y="512" text-anchor="middle">调度与接口</text>
+<text class="mm-en" x="745" y="530" text-anchor="middle">BT · action</text>
+<rect class="mm-kid" x="852" y="472.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="952" y="490" text-anchor="middle">行为树 bt_navigator</text>
+<rect class="mm-kid" x="852" y="506.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="952" y="524" text-anchor="middle">动作 NavigateToPose</text>
+<rect class="mm-kid" x="852" y="540.0" width="200" height="28" rx="8"/>
+<text class="mm-kid-t" x="952" y="558" text-anchor="middle">生命周期 lifecycle</text>
+</a>
+</svg>
+        </div>
+      </div>
+
+      <h2 id="terms">中英文对照与读音</h2>
+      <p class="ipa-note">音标用国际音标（IPA <span class="ipa" lang="en-fonipa">/ˌaɪ piː ˈeɪ/</span>）。能当单词读的就按单词标，例如 SLAM、Humble；缩写若是逐字母读，就按字母标，例如 URDF、AMCL。下面按英语里常见读法标注，方便对照着念。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>中文</th><th>英文</th><th>音标</th><th>一句话</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>机器人操作系统</td><td><code>ROS</code> / <code>ROS 2</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/rɒs/；ROS 2 /rɒs tuː/</span></td><td>社区常读成 “ross”，一般不逐字母念。本系列按 ROS 2 Humble 讲。</td></tr>
+            <tr><td>发行版名</td><td><code>Humble</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈhʌmbəl/</span></td><td>ROS 2 的一个长期支持版本，中文有时也称“谦逊”。本系列按它讲解。</td></tr>
+            <tr><td>导航包 / 导航栈</td><td><code>Nav2</code>（Navigation 2）</td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/næv ˈtuː/；Navigation /ˌnævɪˈɡeɪʃən/</span></td><td>ROS 2 里常用的一整套导航软件，对应 ROS 1 的 <code>move_base</code>，但结构已经换过。</td></tr>
+            <tr><td>地图服务器</td><td><code>map_server</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/mæp ˈsɜːvə/</span></td><td>把占用栅格地图（<code>OccupancyGrid</code>）发布出去，通常在 <code>map</code> 坐标系里。</td></tr>
+            <tr><td>定位</td><td><code>localization</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌləʊkəlaɪˈzeɪʃən/</span></td><td>回答「车现在在地图的哪里」。Humble 里常见是 <code>AMCL</code>，也可以由 SLAM 直接给位姿。</td></tr>
+            <tr><td>自适应蒙特卡洛定位</td><td><code>AMCL</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌeɪ em siː ˈel/</span></td><td>用粒子滤波，把激光和地图对上，估计位姿。</td></tr>
+            <tr><td>坐标变换</td><td><code>tf</code> / <code>tf2</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌtiː ˈef/；tf2 /ˌtiː ef ˈtuː/</span></td><td>常用链是 <code>map → odom → base_link</code>。导航几乎处处依赖它。</td></tr>
+            <tr><td>里程计</td><td><code>odometry</code>（<code>odom</code>）</td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ɒˈdɒmɪtri/；odom /ˈəʊdɒm/</span></td><td>轮式或融合得到的相对运动，会漂，所以还要靠定位把 <code>map</code> 和 <code>odom</code> 对上。</td></tr>
+            <tr><td>代价地图</td><td><code>costmap</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈkɒstmæp/</span></td><td>在地图上把障碍、膨胀区标成代价值，分成全局和局部两张。</td></tr>
+            <tr><td>规划器</td><td><code>planner</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈplænə/</span></td><td>在全局代价地图上算出一条从当前位置到目标的路径。</td></tr>
+            <tr><td>控制器</td><td><code>controller</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/kənˈtrəʊlə/</span></td><td>沿着路径算出速度指令，跟着走并躲开近处障碍。</td></tr>
+            <tr><td>行为树导航器</td><td><code>bt_navigator</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌbiː tiː ˈnævɪɡeɪtə/</span></td><td>用行为树（<code>Behavior Tree</code>）把定位检查、规划、跟随、恢复串起来。</td></tr>
+            <tr><td>恢复行为</td><td><code>behaviors</code> / recovery</td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/bɪˈheɪvjəz/；recovery /rɪˈkʌvəri/</span></td><td>卡住时做的动作，比如旋转、后退、等待。</td></tr>
+            <tr><td>导航动作</td><td><code>NavigateToPose</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈnævɪɡeɪt tə pəʊz/</span></td><td>给导航栈的主要目标接口，类型在 <code>nav2_msgs/action/NavigateToPose</code>。</td></tr>
+            <tr><td>速度指令</td><td><code>/cmd_vel</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/kəˈmɑːnd vəˈlɒsəti/</span></td><td>控制器最终发出的 <code>geometry_msgs/msg/Twist</code>，交给底盘去执行。</td></tr>
+            <tr><td>生命周期</td><td><code>lifecycle</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈlaɪfsaɪkəl/</span></td><td>Nav2 里很多节点要先配置、再激活。通常由 <code>lifecycle_manager</code> 统一管。</td></tr>
+            <tr><td>路点跟随</td><td><code>waypoint follower</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈweɪpɔɪnt ˈfɒləʊə/</span></td><td>按一组路点依次导航，动作为 <code>FollowWaypoints</code>。</td></tr>
+                      <tr><td>同时定位与建图</td><td><code>SLAM</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/slæm/</span></td><td>边走边建图，并同时估计自己在图里的位置。全称 Simultaneous Localization and Mapping。</td></tr>
+            <tr><td>占用栅格</td><td><code>OccupancyGrid</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈɒkjʊpənsi ɡrɪd/</span></td><td>用格子表示占用、空闲或未知的地图消息。</td></tr>
+            <tr><td>速度旋量</td><td><code>Twist</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/twɪst/</span></td><td>线速度加角速度的消息类型，常出现在 <code>/cmd_vel</code> 里。</td></tr>
+            <tr><td>行为树</td><td><code>Behavior Tree</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/bɪˈheɪvjə triː/</span></td><td>Nav2 用来编排规划、跟随和恢复的树状流程。</td></tr>
+            <tr><td>位姿</td><td><code>pose</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/pəʊz/</span></td><td>位置加朝向。目标点要写在 <code>map</code> 坐标系里。</td></tr>
+            <tr><td>拉起 / 启动整栈</td><td><code>bringup</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈbrɪŋʌp/</span></td><td>把导航相关节点一并启动，官方入口是 <code>nav2_bringup</code>。</td></tr>
+            <tr><td>插件</td><td><code>plugin</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈplʌɡɪn/</span></td><td>规划器、控制器等可替换的算法模块。入门先用官方默认。</td></tr>
+</tbody>
+        </table>
+      </div>
+
+      <h2 id="what">Nav2 是什么</h2>
+      <p>可以把它理解成「给我一个地图上的目标点，我负责把车开过去」。对外，你主要跟动作接口打交道；对内，它是一串各司其职的节点：有人管地图，有人管定位，有人算路，有人跟路，有人在卡住时想办法。</p>
+      <p>ROS 1 里类似角色叫 <code>move_base</code>。Nav2 把调度改成了行为树，节点多用生命周期管理，规划器和控制器以插件形式替换。所以不要按 ROS 1 的那个包名去 Humble 里找。</p>
+
+      <h2 id="flow">整条链路</h2>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">从目标点到车动起来</span></div>
+        <pre><code>地图 map_server + 定位 AMCL + TF（map → odom → base_link）
+        ↓
+全局 / 局部代价地图 costmap（障碍和膨胀）
+        ↓
+行为树 bt_navigator 收到动作 NavigateToPose
+        ↓
+规划器 planner 在全局代价地图上算出一条路径
+        ↓
+控制器 controller 跟路径，发布 /cmd_vel
+        ↓
+底盘执行速度；若卡住，行为树改走恢复行为 behaviors</code></pre>
+      </div>
+      <p>缺任何一截都跑不起来：没有可靠的 TF，规划器不知道车在哪；代价地图是空的，会朝着障碍冲；有路径却没有人订 <code>/cmd_vel</code>，车不会动。</p>
+
+      <h2 id="map">地图、代价地图与坐标变换</h2>
+      <p>地图通常是一张占用栅格（<code>nav_msgs/msg/OccupancyGrid</code>），由 <code>map_server</code> 按 yaml + 图片发布。导航在这张图的 <code>map</code> 坐标系里下目标。</p>
+      <p>代价地图（<code>costmap</code>）是规划器和控制器真正看待世界的方式。全局代价地图看远处、给规划器用；局部代价地图看近处、给控制器用。常见图层有静态层（贴地图）、障碍层（激光或点云）、膨胀层（把障碍外扩，避免擦边）。</p>
+      <p>TF 常用三条：<code>map</code> 是地图世界，<code>odom</code> 是会漂移的里程计世界，<code>base_link</code> 是车体。定位负责发布 <code>map → odom</code>，底盘或里程计负责 <code>odom → base_link</code>。这三条断了，Nav2 会直接报 TF 超时。</p>
+
+      <h2 id="loc">定位</h2>
+      <p>定位（<code>localization</code>）要持续给出车在地图里的位姿。已知地图时，Humble 里最常见的是 <code>AMCL</code>：用激光扫描去匹配地图。若你在边建图边走，位姿也可以来自 SLAM 节点，不必强行再开一个 AMCL。</p>
+      <p>定位不稳时，表现往往是规划路径歪、车来回扭，或行为树卡在「等定位」。先查激光话题、地图和 TF，再调 AMCL 参数。</p>
+
+      <h2 id="plan">规划器与控制器</h2>
+      <p>规划器（<code>planner</code>）在全局代价地图上搜索一条路径，结果常以路径消息交给后面。Humble 里常见插件有 Navfn、Smac、Theta* 等，按车型和场景选，不是必须自己实现算法。</p>
+      <p>控制器（<code>controller</code>）根据局部代价地图和当前路径，计算线速度、角速度，发布到 <code>/cmd_vel</code>。常见插件有 DWB、Regulated Pure Pursuit（RPP）等。它要的是「现在这一拍怎么走」，不是一次性把全程步态算完。</p>
+      <p>两者都是服务器节点加插件：换算法通常是改参数里的插件名，而不是换一套完全不同的话题约定。</p>
+
+      <h2 id="bt">行为树、动作与生命周期</h2>
+      <p>行为树导航器（<code>bt_navigator</code>）是对外的调度中心。你调用 <code>navigate_to_pose</code> 这个动作（<code>action</code>），它按树去调规划、跟随，失败了再走恢复行为（旋转、后退、等待等）。一组路点则用 <code>FollowWaypoints</code>。</p>
+      <p>Nav2 里大量节点是生命周期节点（<code>lifecycle node</code>）。要先进入配置态，再激活，才会真正工作。通常由 <code>lifecycle_manager</code> 按启动文件里的名单统一切换，不必自己一个个点。</p>
+
+      <h2 id="pkgs">里面有哪些包</h2>
+      <p>这些都是官方栈里的包名，不是某台设备上的私有目录。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>包（英文）</th><th>读法</th><th>作用</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>nav2_bringup</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/næv tuː ˈbrɪŋʌp/</span></td><td>官方启动入口，把整栈拉起来。</td></tr>
+            <tr><td><code>nav2_map_server</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/mæp ˈsɜːvə/</span></td><td>加载和发布地图。</td></tr>
+            <tr><td><code>nav2_amcl</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌeɪ em siː ˈel/</span></td><td>已知地图时的定位。</td></tr>
+            <tr><td><code>nav2_costmap_2d</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈkɒstmæp tuː diː/</span></td><td>全局和局部代价地图。</td></tr>
+            <tr><td><code>nav2_planner</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈplænə/</span></td><td>规划器服务器，插件负责具体算法。</td></tr>
+            <tr><td><code>nav2_controller</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/kənˈtrəʊlə/</span></td><td>控制器服务器，输出 <code>/cmd_vel</code>。</td></tr>
+            <tr><td><code>nav2_bt_navigator</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌbiː tiː ˈnævɪɡeɪtə/</span></td><td>行为树调度，接收导航动作。</td></tr>
+            <tr><td><code>nav2_behaviors</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/bɪˈheɪvjəz/</span></td><td>恢复行为：旋转、后退、等待等。</td></tr>
+            <tr><td><code>nav2_lifecycle_manager</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈlaɪfsaɪkəl ˈmænɪdʒə/</span></td><td>按顺序配置并激活上述节点。</td></tr>
+            <tr><td><code>nav2_msgs</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/mesɪdʒɪz/</span></td><td>动作、消息和接口定义，包括 <code>NavigateToPose</code>。</td></tr>
+            <tr><td><code>nav2_waypoint_follower</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈweɪpɔɪnt ˈfɒləʊə/</span></td><td>按路点依次导航。</td></tr>
+            <tr><td><code>nav2_smoother</code> / <code>nav2_velocity_smoother</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈsmuːðə/；velocity /vəˈlɒsəti/</span></td><td>把路径或速度再平滑一次，减少猛拐和猛加减速。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="usage">日常用法</h2>
+      <p>下面假设本机已经安装了 Humble 的 Nav2（常见元包名是 <code>ros-humble-navigation2</code>）。地图 yaml、参数文件要换成你自己的机器人，不要照抄仿真默认路径。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">终端用法（Humble · Nav2）</span></div>
+        <pre><code><span class="comment"># 让当前终端认识 ROS 2 Humble</span>
+source /opt/ros/humble/setup.bash
+
+<span class="comment"># 用官方 bringup 拉起导航栈；地图换成你的 yaml</span>
+ros2 launch nav2_bringup bringup_launch.py map:=/path/to/map.yaml
+
+<span class="comment"># 查看导航相关动作是否已经出现</span>
+ros2 action list
+
+<span class="comment"># 检查 map 到 base_link 的坐标变换是否通</span>
+ros2 run tf2_ros tf2_echo map base_link
+
+<span class="comment"># 看控制器是否在发速度</span>
+ros2 topic echo /cmd_vel</code></pre>
+      </div>
+      <div class="callout tip"><span class="label">先查这三样</span>
+        <p>栈起来却不动，先看：TF 是否有 <code>map → odom → base_link</code>；地图和激光话题是否在进代价地图；生命周期是否都已激活。这三样不过，发动作也走不起来。</p>
+      </div>
+
+      <h2 id="pseudo">伪代码</h2>
+      <p>下面不是某个真实源文件，而是把「向 Nav2 发一个导航目标」写成步骤。注释在对应代码的上一行。真正写 C++ 用 <code>rclcpp_action</code>，写 Python 用 <code>rclpy.action</code>。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">伪代码 · 发送 NavigateToPose</span></div>
+        <pre><code><span class="comment"># 初始化 ROS 2</span>
+ros.init()
+node = Node(name="nav_client")
+
+<span class="comment"># 连接到 Nav2 的导航动作，名字通常是 navigate_to_pose</span>
+client = node.create_action_client(
+    type=NavigateToPose,
+    name="navigate_to_pose"
+)
+
+<span class="comment"># 目标点必须落在 map 坐标系里</span>
+goal.pose.header.frame_id = "map"
+goal.pose.pose.position.x = 1.0
+goal.pose.pose.position.y = 2.0
+<span class="comment"># 朝向用四元数表示，这里只示意，实际要按航向填写</span>
+goal.pose.pose.orientation.w = 1.0
+
+<span class="comment"># 发出动作目标，等待行为树走完规划、跟随或失败恢复</span>
+result = client.send_goal(goal)
+
+<span class="comment"># 根据结果判断是否到达；失败时先查 TF、代价地图和生命周期</span>
+print(result)
+
+ros.shutdown()</code></pre>
+      </div>
+
+      <h2 id="next">和基础知识的关系</h2>
+      <p>导航栈里你看到的，全是基础知识里那些零件：每个服务器都是节点，代价地图和速度走话题，目标走动作，大量行为靠参数和启动文件拼起来，传感器类话题还要小心 QoS。把基础页的词对上，再看这一页的链路，就不会把 Nav2 当成一个黑箱。</p>
+      <div class="cards two" style="max-width:none;">
+        <a class="card" href="ros-nav-tf.html">
+          <h3>把车接进 TF</h3>
+          <p>入门第一步：URDF 和坐标变换。</p>
+          <div class="meta">开始 →</div>
+        </a>
+        <a class="card" href="ros-nav-map.html">
+          <h3>建图与地图文件</h3>
+          <p>入门第二步：录图并看懂 yaml。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+        <a class="card" href="ros-nav-run.html">
+          <h3>拉起导航与排错</h3>
+          <p>入门第三步：拉起栈、发目标、排查。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+        <a class="card" href="ros.html">
+          <h3>ROS 基础知识</h3>
+          <p>节点、包、话题、服务、QoS 和伪代码。</p>
+          <div class="meta">返回 →</div>
+        </a>
+      </div>
+      <p class="site-foot">嵌吧！兄弟 · 嵌入式知识 · 项目 · 机械 · AI 模型 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>雷达 ROS 节点 · 毫米波雷达 ROS · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>学习路径</h4>
+      <nav>
+        <a href="index.html">先看懂全貌</a>
+        <a href="environment.html">设备环境与参数</a>
+        <a href="camera.html">相机工作流</a>
+        <a href="radar.html" class="active">雷达 ROS 节点</a>
+        <a href="messages.html">消息与话题全表</a>
+        <a href="code.html">关键代码精读</a>
+        <a href="web.html">网页与 rosbridge</a>
+        <a href="deploy.html">构建与部署</a>
+        <a href="files.html">源码与板端文件全表</a>
+        <a href="debug.html">排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 毫米波雷达</a>
+        <a href="../../../platforms/horizon/index.html">平台 · 地平线 X3</a>
+        <a href="../../../platforms/horizon/tros.html">TogetheROS / xros</a>
+        <a href="../../../platforms/horizon/environment.html">平台环境路径</a>
+        <a href="../../person-leave/index.html">人物离开（RV1126B，不走 ROS）</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>雷达 ROS 节点</h1>
+        <p>从 CP2105 串口到 /iwr 话题，再用参数服务做开始 / 停止。增量安装保持相机工作流不动。</p>
+        
+      </div>
+<div class="learn-box"><div class="learn-title">这一层在做什么</div>
+<p>雷达链把 TI IWR 板的实时帧变成 ROS 2 话题。硬件是 CP2105 双串口：CLI 口负责配置和启停，Data 口负责 921600 波特率的 TLV 流。C++ 节点 <code>iwr_radar_node</code> 在独立线程里读串口、解帧、算生命体征，再发布到 <code>/iwr/*</code>。网页不直接开串口，只通过 rosbridge 订阅，并用标准参数服务请求开始 / 停止。</p>
+</div>
+
+<h2>和相机服务相互独立</h2>
+<p>根 README 把「已有 TogetheROS 相机工作流」的安装称为增量安装：脚本只覆盖 Web 里的雷达入口和静态资源，另装独立的 C++ / ROS 2 服务，<strong>不会重建或停止相机工作流</strong>。安装前备份原 Web 根目录到 <code>/var/backups/iwr-sidecar-&lt;时间戳&gt;/</code>，并校验原相机 <code>main.js</code>、<code>render.js</code> 的 SHA-256，结束后还要用同一份哈希再校验一遍，确保没改到相机脚本。</p>
+<h2>从串口到节点</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>步骤</th><th>组件</th><th>细节</th></tr></thead>
+<tbody>
+<tr><td>枚举设备</td><td>udev <code>99-iwr-cp2105.rules</code></td><td>生成 <code>/dev/iwr-radar-cli</code> 与 <code>/dev/iwr-radar-data</code></td></tr>
+<tr><td>可选：初次配置</td><td><code>iwr-radar-configure.service</code> 或 <code>/opt/iwr</code> 下的 <code>start_radar.sh</code></td><td>配置文件默认 <code>/opt/iwr/profiles/vital_signs_balanced.cfg</code>。<code>start_radar.sh</code> 若在数据口读到魔术头 <code>02 01 04 03 06 05 08 07</code>，就认为流已存在，不再改配置；否则先试 <code>sensorStart 0</code>，失败且非异常才跑 <code>iwr_configure</code>。出现 MSS Exception 则中止并提示按复位。</td></tr>
+<tr><td>启动节点</td><td><code>iwr-radar-ros2.service</code> → <code>iwr_radar.launch.py</code></td><td>默认参数：<code>serial_port=/dev/iwr-radar-data</code>，<code>baud=921600</code>，<code>frame_id=radar</code>。节点内部另外声明 <code>cli_port=/dev/iwr-radar-cli</code>，CLI 固定 115200。</td></tr>
+<tr><td>发布话题</td><td><code>IwrRadarNode</code></td><td><code>/iwr/raw_frames</code>、<code>/iwr/targets</code>、<code>/iwr/points</code>、<code>/iwr/vitals</code>，QoS 为 KeepLast(10) + reliable。</td></tr>
+<tr><td>网页控制</td><td>rosbridge 调参数服务</td><td><code>/iwr_radar_node/get_parameters</code> 与 <code>/iwr_radar_node/set_parameters_atomically</code>。把 <code>radar_transmit_enabled</code> 设为 true 会 start / resume，设为 false 会 stop。默认该参数是 false。</td></tr>
+</tbody>
+</table></div>
+
+<p>节点构造时会创建 <code>RadarController(cli_port, 115200, configuration_file)</code>。接收循环用 <code>iwr::RadarTransport</code> 打开数据口；每收到一帧，用 <code>FrameSequenceClock</code> 判断是否接受，用 <code>SensorStampMapper</code> 把雷达采样时间映射成 ROS 时间（避免处理延迟把波形横轴拉歪），再交给 <code>VitalGateway::process</code>，然后发布原始包、目标和生命体征。串口异常时节点不会退出进程，而是打错误日志、标记 transport 丢失，1 秒后重开数据口。</p>
+<h2>启停策略（和一次固件事故有关）</h2>
+<p>2026-11-02 在设备 10.8.5.179 上定位到：网页若在已初始化的硬件上重新下发全量波形（例如把 <code>channelCfg 15 7 0</code> 改成 <code>15 3 0</code>），会触发 <code>MSS Exception: ../mss/mss_main.c, line 635</code>。因此当前节点约定：</p>
+<ul>
+  <li>已经观察到底层配置之后，若参数集和当前不一致，直接拒绝热改波形，返回中文原因，要求走单独的重新初始化流程；</li>
+  <li>同参数恢复使用 <code>RadarController::resume()</code>，内部是 <code>sensorStart 0</code>，不调用 <code>flushCfg</code>；</li>
+  <li>若两秒内仍有实时帧且参数相同，就跳过重复的 sensorStart；</li>
+  <li>停止后清掉旧帧时间，并在下一帧重建网关时序，避免「停止后两秒内误判仍在发射」。</li>
+</ul>
+<p>2026-11-03 另一次修复：开机时 configure 服务若没拿到完整 sensorStart 回执就失败，旧的 Requires 会让雷达节点根本起不来，页面也就调不了参数服务。现源码只保留 After。校验记录在 <code>ti雷达源码/.device-ssh/雷达节点独立启动修复_20261103.md</code>。</p>
+<div class="callout tip"><span class="label">和 direct 服务互斥</span>
+<p><code>iwr-radar-direct.service</code> 会直接跑 <code>iwr_gateway</code> 占住同一条数据串口，并与 <code>iwr-radar-ros2.service</code> Conflicts。走 ROS 页面时不要启用 direct 服务，否则节点读不到数据。</p></div>
+
+      <div class="footer-nav">
+<a href="camera.html"><span class="dir">上一页</span>相机工作流</a>
+<a href="messages.html"><span class="dir">下一页</span>消息与话题全表</a>
+</div>
+
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 本套 ROS 讲解以仓库源码与部署脚本为准</p>
+    </main>
+  </div>
+</body>
+</html>

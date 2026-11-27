@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>消息与话题全表 · 毫米波雷达 ROS · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>学习路径</h4>
+      <nav>
+        <a href="index.html">先看懂全貌</a>
+        <a href="environment.html">设备环境与参数</a>
+        <a href="camera.html">相机工作流</a>
+        <a href="radar.html">雷达 ROS 节点</a>
+        <a href="messages.html" class="active">消息与话题全表</a>
+        <a href="code.html">关键代码精读</a>
+        <a href="web.html">网页与 rosbridge</a>
+        <a href="deploy.html">构建与部署</a>
+        <a href="files.html">源码与板端文件全表</a>
+        <a href="debug.html">排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 毫米波雷达</a>
+        <a href="../../../platforms/horizon/index.html">平台 · 地平线 X3</a>
+        <a href="../../../platforms/horizon/tros.html">TogetheROS / xros</a>
+        <a href="../../../platforms/horizon/environment.html">平台环境路径</a>
+        <a href="../../person-leave/index.html">人物离开（RV1126B，不走 ROS）</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>消息与话题全表</h1>
+        <p>iwr_msgs 每个字段，以及相机 / 评估链上源码里出现的话题。类型以仓库能核对到的为准。</p>
+        
+      </div>
+<div class="learn-box"><div class="learn-title">这一层在做什么</div>
+<p>ROS 的约定全写在消息定义和话题名字里。下面每张表都来自 <code>.msg</code> 文件，或来自节点里 <code>create_publisher</code> / <code>create_subscription</code> / launch 默认值。不编造没在源码出现的字段。</p>
+</div>
+
+<h2>雷达：iwr_msgs</h2>
+<p>包 <code>cpp_version/cpp_refactor/ros2_ws/src/iwr_msgs/</code>，由 <code>rosidl_generate_interfaces</code> 生成，依赖 <code>std_msgs</code>。节点发布时 header 的 <code>frame_id</code> 默认为 <code>radar</code>，时间戳来自 <code>SensorStampMapper</code>。</p>
+<h3>/iwr/raw_frames · iwr_msgs/msg/RadarFrame</h3>
+<p>注释原文：Full live TI radar frame, copied from the decoder's short-lived packet view。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>字段</th><th>类型</th><th>含义（来自 .msg 与发布代码）</th></tr></thead>
+<tbody>
+<tr><td>header</td><td>std_msgs/Header</td><td>stamp + frame_id</td></tr>
+<tr><td>radar_frame_id</td><td>uint32</td><td>解码得到的帧号 <code>frame.frame_id</code></td></tr>
+<tr><td>sensor_cycles</td><td>uint32</td><td><code>frame.sensor_cycles</code></td></tr>
+<tr><td>sequence_gap</td><td>uint32</td><td><code>frame.sequence_gap</code></td></tr>
+<tr><td>sample_rate_hz</td><td>float32</td><td><code>frame.sample_rate_hz</code></td></tr>
+<tr><td>packet</td><td>uint8[]</td><td>完整原始包拷贝，离开解码回调生命周期后仍可用</td></tr>
+</tbody>
+</table></div>
+
+<h3>/iwr/targets · iwr_msgs/msg/RadarTargets 与 RadarTarget</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>RadarTargets 字段</th><th>类型</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td>header</td><td>std_msgs/Header</td><td>与点云共用同一时间戳和 frame_id</td></tr>
+<tr><td>radar_frame_id</td><td>uint32</td><td>当前帧号</td></tr>
+<tr><td>sequence_gap</td><td>uint32</td><td>序列缺口</td></tr>
+<tr><td>targets</td><td>iwr_msgs/RadarTarget[]</td><td>本帧目标列表</td></tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead><tr><th>RadarTarget 字段</th><th>类型</th><th>含义（.msg 注释 + 填充逻辑）</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>uint32</td><td>跟踪 id；若使用笛卡尔点云则退化为点索引</td></tr>
+<tr><td>range_m</td><td>float32</td><td>距离（米）</td></tr>
+<tr><td>radial_velocity_mps</td><td>float32</td><td>径向速度</td></tr>
+<tr><td>azimuth_deg</td><td>float32</td><td>方位角（度）</td></tr>
+<tr><td>azimuth_rate_dps</td><td>float32</td><td>方位角速度；笛卡尔分支不填（保持默认 0）</td></tr>
+<tr><td>quality</td><td>float32</td><td>质量</td></tr>
+<tr><td>amplitude</td><td>float32</td><td>幅度</td></tr>
+<tr><td>valid</td><td>bool</td><td>有效标志</td></tr>
+</tbody>
+</table></div>
+
+<p>同一函数还发布 <code>/iwr/points</code>（<code>sensor_msgs/PointCloud2</code>）。字段为 <code>x, y, z, radial_velocity, quality</code>，皆为 FLOAT32；<code>is_bigendian=false</code>，<code>is_dense=true</code>。优先用帧内笛卡尔点；没有则把极坐标跟踪目标按 <code>x = range * sin(az)</code>、<code>y = range * cos(az)</code> 展开。</p>
+<h3>/iwr/vitals · iwr_msgs/msg/VitalSigns</h3>
+<p>注释原文：Heart/breathing estimates and quality state computed for one radar frame。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>字段</th><th>类型</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td>header</td><td>std_msgs/Header</td><td>stamp + frame_id</td></tr>
+<tr><td>radar_frame_id</td><td>uint32</td><td>结果帧号</td></tr>
+<tr><td>target_id</td><td>uint32</td><td>目标 id</td></tr>
+<tr><td>range_valid / range_m</td><td>bool / float64</td><td>有限且大于 0 才标 valid；否则 range_m 发 0</td></tr>
+<tr><td>azimuth_valid / azimuth_deg</td><td>bool / float64</td><td>在距离有效且方位有限时为真</td></tr>
+<tr><td>state</td><td>string</td><td><code>iwr::state_name(result.state)</code>。页面使用过的取值包括 <code>VALID</code>、<code>MOTION</code>、<code>NO_TARGET</code>（以运行时实际枚举为准）</td></tr>
+<tr><td>motion_detected</td><td>bool</td><td>.msg 注释：场景算法本帧已检测到体动；早于状态机确认的 MOTION。代码里是 <code>scene_decision.present &amp;&amp; scene_decision.motion</code></td></tr>
+<tr><td>heart_rate_valid / heart_rate_bpm / heart_rate_confidence</td><td>bool / float64 / float64</td><td>有运动时 valid 被强制为假，心率与置信度发 0</td></tr>
+<tr><td>breathing_rate_valid / breathing_rate_bpm / breathing_rate_confidence</td><td>同上</td><td>同样在运动时清空</td></tr>
+<tr><td>signal_quality_score</td><td>uint8</td><td>0–100；运动时上限被压到 25</td></tr>
+<tr><td>signal_quality_label / reason</td><td>string</td><td>运动时分别为「运动干扰」「主机场景算法检测到运动」</td></tr>
+<tr><td>heart_rate_held / breathing_rate_held</td><td>bool</td><td>无运动时才反映算法 hold</td></tr>
+<tr><td>phase_coherence / chest_roi_confidence / scene_presence_score</td><td>float64</td><td>相干性、胸腔 ROI、在场分数</td></tr>
+<tr><td>sequence_gap</td><td>uint32</td><td>序列缺口</td></tr>
+<tr><td>chest_motion_valid / chest_motion_mm</td><td>bool / float64</td><td>相位位移（毫米）</td></tr>
+<tr><td>breathing_estimator_reason / breathing_valid_ratio / breathing_snr / breathing_sample_valid</td><td>string / float64 / float64 / bool</td><td>呼吸估计诊断</td></tr>
+</tbody>
+</table></div>
+
+<h2>雷达控制：不是自定义 Service，而是参数服务</h2>
+<p>节点没有 <code>create_service</code>。网页调用的是 ROS 2 标准参数服务：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>服务名</th><th>谁调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>/iwr_radar_node/get_parameters</code></td><td><code>web/iwr/app.js</code></td><td>读取 <code>radar_start_frequency_ghz</code>、<code>radar_frequency_slope_mhz_us</code>、<code>radar_range_start_m</code>、<code>radar_range_end_m</code>、<code>radar_frame_period_ms</code>、<code>radar_vital_window_frames</code>、<code>radar_transmit_enabled</code></td></tr>
+<tr><td><code>/iwr_radar_node/set_parameters_atomically</code></td><td>同上</td><td>原子写入上述参数。开启发射会走 start/resume；关闭会 stop。已初始化后修改波形参数会被拒绝。</td></tr>
+</tbody>
+</table></div>
+
+<p>节点内部默认值（declare_parameter）：起始频率 60.25 GHz，斜率 65.0 MHz/µs，距离门 0.30–0.90 m，帧周期 50 ms，生命体征窗口 192 帧，<code>radar_transmit_enabled=false</code>，配置文件 <code>/opt/iwr/profiles/vital_signs_balanced.cfg</code>。</p>
+<h2>相机与评估话题</h2>
+<p>类型列能确定的写确定的；hobot / ai_msgs 的具体字段定义在地平线 <code>hobot_msgs</code> 里，本仓库没有那些 .msg，故不编造字段表。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>话题</th><th>方向</th><th>类型（源码能确定的）</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>/hbmem_img</code></td><td>mipi_cam 发布</td><td>地平线共享内存图像（hbm_img_msgs，本树无定义）</td><td>MIPI NV12</td></tr>
+<tr><td><code>/image_raw/compressed</code></td><td>JPEG 编码器发布；websocket 与 fight 分类订阅</td><td>sensor_msgs/CompressedImage（fight 订阅如此）</td><td>网页预览</td></tr>
+<tr><td><code>/img_h264</code></td><td>H.264 编码器发布</td><td>未在本树声明消息类型名</td><td>30 fps，给录像节点</td></tr>
+<tr><td><code>/hobot_mono2d_body_detection</code></td><td>mono2d 发布；ByteTrack 订阅</td><td>ai_msgs/PerceptionTargets（评估节点同类）</td><td>原始人体关键点</td></tr>
+<tr><td><code>/hobot_mono2d_body_detection_tracked</code></td><td>ByteTrack 发布；评估默认订阅</td><td>PerceptionTargets</td><td>带稳定 track_id</td></tr>
+<tr><td><code>/hobot_mono2d_body_detection_ref</code></td><td>参考人体节点发布</td><td>PerceptionTargets</td><td>处理上传的参考图</td></tr>
+<tr><td><code>/reference_image</code></td><td>评估节点可发布，参考检测订阅</td><td>未在摘录中展开</td><td>参考图输入</td></tr>
+<tr><td><code>/hobot_mono2d_body_detection_enhanced</code></td><td>评估发布</td><td>PerceptionTargets</td><td>附加姿态状态，qos_profile_sensor_data</td></tr>
+<tr><td><code>/pose_match_eval/paired_keypoints</code></td><td>评估发布；websocket smart_topic</td><td>PerceptionTargets，sensor data QoS</td><td>含源时间戳；工作流显式选它画骨架</td></tr>
+<tr><td><code>/pose_match_eval/hud</code></td><td>评估发布</td><td>由 hud_topic 参数指定，默认此名；内容为紧凑 JSON（页面当 String 用）</td><td>坐站 / 步态 HUD，过旧约 400 ms 会被网页丢弃</td></tr>
+<tr><td><code>/pose_match_eval/session_control</code></td><td>网页发布，评估订阅</td><td>std_msgs/String</td><td>start / stop / restart</td></tr>
+<tr><td><code>/pose_match_eval/set_params</code></td><td>网页发布，评估订阅</td><td>std_msgs/String</td><td>现场旋钮</td></tr>
+<tr><td><code>/pose_match_eval/score</code></td><td>pose_match / both 模式发布</td><td>std_msgs/Float32</td><td>实时分数</td></tr>
+<tr><td><code>/pose_match_eval/stable_score</code></td><td>同上</td><td>std_msgs/Float32</td><td>稳定分数</td></tr>
+<tr><td><code>/pose_match_eval/debug_json</code></td><td>多种模式发布</td><td>std_msgs/String</td><td>调试 JSON；sit_stand 也会用它</td></tr>
+<tr><td><code>/pose_match_eval/feedback</code></td><td>pose_match / both</td><td>std_msgs/String</td><td>文字反馈</td></tr>
+<tr><td><code>/pose_match_eval/sit_stand_events</code></td><td>sit_stand / both</td><td>std_msgs/String</td><td>坐站事件</td></tr>
+<tr><td><code>/pose_match_eval/sit_stand_report</code></td><td>sit_stand / both</td><td>std_msgs/String</td><td>坐站报告</td></tr>
+<tr><td><code>/pose_match_eval/walk_cycle_events</code></td><td>步态模式</td><td>std_msgs/String</td><td>含 <code>leg_completed</code> 与既有 <code>cycle_completed</code></td></tr>
+<tr><td><code>/tts_text</code></td><td>评估可选发布</td><td>std_msgs/String</td><td>enable_tts 且话题非空时</td></tr>
+<tr><td><code>/qrcode/codes</code></td><td>xero_qrcode 发布，评估订阅</td><td>std_msgs/String</td><td>默认 qrcode_topic</td></tr>
+</tbody>
+</table></div>
+
+<p>评估节点里还声明了 <code>image_topic=/image</code>、<code>display_topic=/web_image</code>，那是历史参数默认值；当前 universal 工作流的网页图像走 <code>/image_raw/compressed</code>，不要把这两个默认值当成运行时主路径，除非你单独改了参数。</p>
+
+      <div class="footer-nav">
+<a href="radar.html"><span class="dir">上一页</span>雷达 ROS 节点</a>
+<a href="code.html"><span class="dir">下一页</span>关键代码精读</a>
+</div>
+
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 本套 ROS 讲解以仓库源码与部署脚本为准</p>
+    </main>
+  </div>
+</body>
+</html>

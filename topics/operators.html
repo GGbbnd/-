@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>算子 · 专题 · 知识库</title>
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../index.html">嵌吧！兄弟</a>
+      <a href="../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../projects/index.html">项目</a>
+      <a href="../mechanics/index.html">机械</a>
+      <a href="../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>专题</h4>
+      <nav>
+        <a href="index.html">专题总览</a>
+        <a href="vision-pipeline.html">视觉链路层</a>
+        <a href="operators.html" class="active">算子</a>
+        <a href="training.html">模型训练</a>
+        <a href="op-optimize.html">算子 / 模型优化</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../projects/person-leave/index.html">项目 · 人物离开</a>
+        <a href="../index.html">知识库首页</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Topic</span>
+        <h1>算子</h1>
+        <p>这里的「算子」指视觉链路里可复用的算法模块（检测、跟踪、特征等），不是单指 NPU 底层算子。与人物离开强相关的标了 ★。</p>
+      
+      <div class="callout tip">
+        <span class="label">本模型算子快照</span>
+        <p>交付 ONNX：262 节点 / 17 种类型；最多为 Conv 64、Mul 60、Sigmoid 58、Constant 22、Concat 17。NMS 不在图内，板端 Python 执行。对照见 <a href="../projects/person-leave/trainer/operators.html">算子与兼容性</a>。</p>
+      </div>
+
+      </div>
+      <h2>★ 人体 / 行人检测</h2>
+      <p>输出：每人一个 bbox + score（+ class）。端侧常见 YOLO 系列、SSD 等。人物离开的<strong>最低必需算子</strong>。</p>
+      <ul>
+        <li>关注：召回（漏检会误报「离开」）、小目标、逆光、遮挡。</li>
+        <li>部署（RV1126）：ONNX → RKNN Toolkit1 → 板上 <code>rknn_api</code>。</li>
+        <li>后处理：NMS、坐标还原到原图 / ROI。</li>
+      </ul>
+      <h2>★ 多目标跟踪（MOT）</h2>
+      <p>输出：稳定的 <code>track_id</code> + 轨迹。常见：SORT → DeepSORT → ByteTrack。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>类型</th><th>特点</th><th>人物离开场景</th></tr></thead>
+          <tbody>
+            <tr><td>SORT / ByteTrack 类</td><td>运动预测 + 关联，无外观网络</td><td>算力友好，优先尝试</td></tr>
+            <tr><td>DeepSORT 类</td><td>加 ReID 外观特征</td><td>遮挡 / 交叉多时更稳，更吃 NPU</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout tip">
+        <span class="label">提示</span>
+        <p>若只需「区域内有没有人」，可先不上跟踪；若要「某个人离开了」，再上跟踪。</p>
+      </div>
+      <h2>外观特征 / ReID（可选）</h2>
+      <p>为检测框提 embedding，缓解 ID switch。端侧常用轻量 OSNet 等；许多项目最终用「检测 + 轻量跟踪」即可。</p>
+      <h2>区域与几何算子 ★</h2>
+      <ul>
+        <li><strong>ROI / 多边形监测区</strong>：点是否在多边形内、框中心是否在区内、框与区 IoU。</li>
+        <li><strong>防抖 / 滞回</strong>：进入与离开用不同阈值。</li>
+        <li><strong>消失判定</strong>：track 丢失连续 T 帧视为离开画面。</li>
+      </ul>
+      <h2>前处理相关（硬件友好）</h2>
+      <ul>
+        <li><strong>RGA</strong>（瑞芯微）：缩放、裁剪、色空转换。</li>
+        <li><strong>letterbox / crop</strong>：与训练时一致。</li>
+        <li><strong>ISP / IQ</strong>：固定场景可锁曝光，减少闪烁漏检。</li>
+      </ul>
+      <h2>与人物离开的推荐组合</h2>
+      <div class="chip-row">
+        <span class="chip">★ 行人检测</span>
+        <span class="chip">★ 区域判定</span>
+        <span class="chip">★ 防抖状态机</span>
+        <span class="chip">跟踪（方案 B）</span>
+        <span class="chip">ReID（可选）</span>
+      </div>
+      <div class="footer-nav">
+        <a href="vision-pipeline.html"><span class="dir">上一页</span>视觉链路层</a>
+        <a href="training.html"><span class="dir">下一页</span>模型训练</a>
+      </div>
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

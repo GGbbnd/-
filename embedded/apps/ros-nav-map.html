@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>建图与地图文件 · 嵌吧！兄弟</title>
+  <link rel="stylesheet" href="../../assets/site.css?v=20261116a" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="请回首页用 ⌘K 搜索">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>嵌入式知识</h4>
+      <nav>
+        <a href="../../embedded/index.html">总览</a>
+      </nav>
+      <h4>模块应用</h4>
+      <nav>
+        <a href="../../embedded/apps/index.html">模块应用总览</a>
+        <a href="../../embedded/apps/ros.html">ROS 基础知识</a>
+        <a href="../../embedded/apps/ros-nav.html" class="branch">导航包</a>
+        <a href="../../embedded/apps/ros-nav-tf.html" class="branch branch2">把车接进 TF</a>
+        <a href="../../embedded/apps/ros-nav-map.html" class="branch branch2 active">建图与地图文件</a>
+        <a href="../../embedded/apps/ros-nav-run.html" class="branch branch2">拉起导航与排错</a>
+        <a href="../../embedded/apps/ros-nav-sim.html" class="branch branch2">用虚拟车学习</a>
+        <a href="../../embedded/apps/ros-nav-control.html" class="branch branch2">规划与运控</a>
+        <a href="../../embedded/apps/ros-nav-arch.html" class="branch branch2">小车本体架构</a>
+        <a href="../../embedded/apps/qt.html">Qt</a>
+        <a href="../../embedded/apps/av.html">音视频知识</a>
+        <a href="../../embedded/apps/yolo.html">YOLO 相关</a>
+      </nav>
+      <h4>驱动</h4>
+      <nav>
+        <a href="../../embedded/drivers/index.html">驱动总览</a>
+        <a href="../../embedded/drivers/wifi.html">WiFi 驱动</a>
+        <a href="../../embedded/drivers/bluetooth.html">蓝牙驱动</a>
+        <a href="../../embedded/drivers/camera.html" class="branch">摄像头驱动</a>
+        <a href="../../embedded/drivers/camera-dts.html" class="branch branch2">把 Sensor 写进设备树</a>
+        <a href="../../embedded/drivers/camera-sensor.html" class="branch branch2">Sensor 子设备驱动</a>
+        <a href="../../embedded/drivers/camera-run.html" class="branch branch2">拉起出图与排错</a>
+        <a href="../../embedded/drivers/imu.html">IMU 驱动</a>
+        <a href="../../embedded/drivers/display.html">屏幕驱动</a>
+      </nav>
+      <h4>ISP</h4>
+      <nav>
+        <a href="../../embedded/isp/index.html">ISP 总览</a>
+        <a href="../../embedded/isp/calibration.html">基础标定</a>
+        <a href="../../embedded/isp/pipeline.html">流程</a>
+        <a href="../../embedded/isp/algorithms.html">内部转换算法</a>
+      </nav>
+      <h4>电机控制</h4>
+      <nav>
+        <a href="../../embedded/motor/index.html">电机控制</a>
+      </nav>
+      <h4>分类</h4>
+      <nav>
+        <a href="../../index.html">嵌吧！兄弟首页</a>
+        <a href="../../embedded/index.html">嵌入式知识</a>
+        <a href="../../projects/index.html">项目</a>
+        <a href="../../mechanics/index.html">机械</a>
+        <a href="../../models/index.html">AI模型</a>
+      </nav>
+    </aside>
+    <main class="content content-map">
+      <div class="page-head">
+        <span class="badge">Nav2 入门 2 / 3</span>
+        <h1>建图与地图文件</h1>
+        <p>TF 通了之后，再录一张地图。Nav2 在已知地图上定位和规划，用的就是这份栅格图，以及旁边那份 yaml（<span class="ipa" lang="en-fonipa">/ˈjæməl/</span>）说明。</p>
+      </div>
+      <p>入门路径：<a href="ros-nav.html">总览</a> → <a href="ros-nav-tf.html">把车接进 TF</a> → <span class="path-now">建图与地图文件</span> → <a href="ros-nav-run.html">拉起导航与排错</a></p>
+
+      <div class="learn-box">
+        <div class="learn-title">先定调</div>
+        <p>入门走「先建图、再在这张图上导航」。Humble（<span class="ipa" lang="en-fonipa">/ˈhʌmbəl/</span>）里常见的建图工具是 <code>slam_toolbox</code>，Nav2 的 <code>slam_launch.py</code> 也会把它拉起来。保存后会得到一张 <code>.pgm</code> 图片和一份 <code>.yaml</code>。下面的路径都是例子，请换成你的目录和地图名。</p>
+      </div>
+
+      <div class="term-box" id="vocab">
+        <div class="learn-title">本页术语 · 读音与意思</div>
+        <p class="ipa-note">音标用国际音标（IPA <span class="ipa" lang="en-fonipa">/ˌaɪ piː ˈeɪ/</span>）。能当单词读的就按单词标，例如 SLAM、Humble；缩写若是逐字母读，就按字母标，例如 URDF、AMCL。下面按英语里常见读法标注，方便对照着念。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>术语</th><th>音标</th><th>意思</th></tr>
+            </thead>
+            <tbody>
+            <tr><td><code>SLAM</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/slæm/</span></td><td>Simultaneous Localization and Mapping，同时定位与建图。边走边出图，并估计自己的位姿。</td></tr>
+            <tr><td><code>AMCL</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌeɪ em siː ˈel/</span></td><td>已知地图上的常用定位。建图结束后用它，不要和 SLAM 同时抢 <code>map → odom</code>。</td></tr>
+            <tr><td><code>slam_toolbox</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/slæm ˈtuːlbɒks/</span></td><td>Humble 里常见的建图工具。官方 <code>slam_launch.py</code> 也常把它拉起来。</td></tr>
+            <tr><td><code>launch</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/lɔːntʃ/</span></td><td>启动文件。用来一次性拉起一组节点。</td></tr>
+            <tr><td><code>map_server</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/mæp ˈsɜːvə/</span></td><td>加载 yaml，把地图发布出去。</td></tr>
+            <tr><td><code>map_saver_cli</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/mæp ˈseɪvə siː el ˈaɪ/</span></td><td>把当前地图保存成图片和说明文件。cli 是命令行接口（command-line interface）。</td></tr>
+            <tr><td><code>YAML</code> / <code>yaml</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈjæməl/</span></td><td>地图旁的说明文件格式。也有人读成 “yam-el”。<code>map:=</code> 要指向这份文件，不是图片本身。</td></tr>
+            <tr><td><code>PGM</code> / <code>.pgm</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌpiː dʒiː ˈem/</span></td><td>Portable Gray Map，保存器写出的栅格地图图片。</td></tr>
+            <tr><td><code>resolution</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌrezəˈluːʃən/</span></td><td>分辨率。一格等于多少米。</td></tr>
+            <tr><td><code>origin</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈɒrɪdʒɪn/</span></td><td>原点。图片左下角在 <code>map</code> 坐标系里的位置。</td></tr>
+            <tr><td><code>negate</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/nɪˈɡeɪt/</span></td><td>取反。一般保持 0，表示黑是占用、白是空闲。</td></tr>
+            <tr><td><code>occupied_thresh</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈɒkjʊpaɪd ˈθreʃhəʊld/</span></td><td>占用阈值。大于它的格子当成障碍。</td></tr>
+            <tr><td><code>free_thresh</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/friː ˈθreʃhəʊld/</span></td><td>空闲阈值。小于它的格子当成可走。</td></tr>
+            <tr><td><code>trinary</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈtraɪnəri/</span></td><td>三态：障碍、空闲、未知。</td></tr>
+            <tr><td><code>teleop</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈteliɒp/</span></td><td>遥操作（teleoperation）。入门常用键盘包 <code>teleop_twist_keyboard</code> 把车开起来。</td></tr>
+            <tr><td><code>cmd_vel</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/kəˈmɑːnd vəˈlɒsəti/</span></td><td>速度指令话题。里面是 Twist（线速度和角速度）。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <h2 id="idea">建图和导航有何不同</h2>
+      <p>建图（<code>SLAM</code> <span class="ipa" lang="en-fonipa">/slæm/</span>：Simultaneous Localization and Mapping，同时定位与建图）是边走边生成地图，并自己估计位姿，这时通常由 SLAM 发布 <code>map → odom</code>。导航入门更常见的是：地图已经有了，改用 <code>AMCL</code>（<span class="ipa" lang="en-fonipa">/ˌeɪ em siː ˈel/</span>）在这张固定地图上定位。两套不要同时抢 <code>map → odom</code>。</p>
+      <p>所以顺序很简单：先建图并保存；以后每次导航，用 <code>map_server</code> 加载这张图，再开定位，不要边导航边随手再开一套会覆盖地图的 SLAM，除非你明确在做那类应用。</p>
+
+      <h2 id="prep">建图前要具备什么</h2>
+      <ul>
+        <li>上一页的 TF 已经能看到 <code>odom → base_link → laser_link</code>。</li>
+        <li>激光话题在跳，常见名字是 <code>/scan</code>，消息里的 <code>frame_id</code> 和 URDF 一致。</li>
+        <li>有办法把车开起来，比如键盘遥控发 <code>/cmd_vel</code>。话题名必须和底盘订阅的一致。</li>
+      </ul>
+
+      <h2 id="record">怎么录一张图</h2>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">终端用法（Humble）</span></div>
+        <pre><code><span class="comment"># 让当前终端认识 Humble</span>
+source /opt/ros/humble/setup.bash
+
+<span class="comment"># 用 Nav2 官方启动文件拉起 SLAM（内部常用 slam_toolbox）</span>
+<span class="comment"># 若在仿真里，一般还要加 use_sim_time:=true</span>
+ros2 launch nav2_bringup slam_launch.py
+
+<span class="comment"># 另开一个终端，用键盘遥控（teleop）把车慢慢开遍要工作的区域</span>
+ros2 run teleop_twist_keyboard teleop_twist_keyboard
+
+<span class="comment"># 觉得地图完整了，保存到指定前缀；会写出 demo_map.pgm 和 demo_map.yaml</span>
+mkdir -p ~/maps
+ros2 run nav2_map_server map_saver_cli -f ~/maps/demo_map</code></pre>
+      </div>
+      <p>开得慢一点、转角多停留一下，地图更容易闭合。激光被挡住、开太快，或里程计很漂，图就会重影、错位。入门不必一开始就调很多 SLAM 参数，先拿到一张看起来墙是直的、走廊对得上的图。</p>
+      <div class="callout tip"><span class="label">保存后先打开看一眼</span>
+        <p>用图片查看器打开 <code>.pgm</code>。墙应该是清晰的占用，空地是一片，不要撕成两层重影。图不对，后面 AMCL 和规划会一起遭殃，先重录比硬调导航参数更划算。</p>
+      </div>
+
+      <h2 id="yaml">yaml 里这些字段是什么</h2>
+      <p><code>map_saver_cli</code> 写出的 yaml 大概是下面这样。字段名是 ROS 地图格式里的英文，加载时 <code>map_server</code> 就靠它找到图片、知道一格代表多少米。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">例子 · demo_map.yaml</span></div>
+        <pre><code><span class="comment"># 地图图片，通常和 yaml 放在同一目录</span>
+image: demo_map.pgm
+
+<span class="comment"># 一格等于多少米，0.05 就是 5 厘米</span>
+resolution: 0.05
+
+<span class="comment"># 图片左下角在 map 坐标系里的位置：x、y、偏航（弧度）</span>
+origin: [-10.0, -10.0, 0.0]
+
+<span class="comment"># 0 表示黑是占用、白是空闲，一般不要改</span>
+negate: 0
+
+<span class="comment"># 大于这个阈值的格子当成障碍</span>
+occupied_thresh: 0.65
+
+<span class="comment"># 小于这个阈值的格子当成空闲；中间是未知</span>
+free_thresh: 0.25
+
+<span class="comment"># 常见是 trinary：障碍 / 空闲 / 未知 三态</span>
+mode: trinary</code></pre>
+      </div>
+      <p>入门时这几个数字通常不用手改，保存器已经按建图时的分辨率写好了。<code>image</code> 若写成相对路径，要保证启动时的工作目录能找到这张图；不放心就写绝对路径。后面 <code>bringup_launch.py</code> 的 <code>map:=</code> 参数，指的是这份 yaml，不是 pgm 本身。</p>
+
+      <h2 id="use">这张图后面怎么用</h2>
+      <p>下一页拉起导航时，会把 yaml 交给 <code>map_server</code>，再开 AMCL 在这张固定地图上定位。建图用的 SLAM 那时可以关掉。地图文件要和这台车、这个环境匹配：换了场地就重录，不要拿仿真默认地图去套真实走廊。</p>
+
+      <p><a href="ros-nav-tf.html">← 上一步：把车接进 TF</a> · <a href="ros-nav-run.html">下一步：拉起导航与排错 →</a></p>
+      <p class="site-foot">嵌吧！兄弟 · 嵌入式知识 · 项目 · 机械 · AI 模型 · 命令请按 BSP/SDK 核对</p>
+    </main>
+
+  </div>
+</body>
+</html>

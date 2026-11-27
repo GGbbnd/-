@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>先看懂全貌 · 训练师交付 · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>人物离开 · 看懂交付</h4>
+      <nav>
+                <a href="index.html" class="active">先看懂全貌</a>
+        <a href="files.html">交付文件全表</a>
+        <a href="board-push.html">板端推送与参数</a>
+        <a href="models.html">三种模型文件</a>
+        <a href="train-params.html">训练参数</a>
+        <a href="operators.html">算子是什么</a>
+        <a href="code.html">代码在干什么</a>
+        <a href="tests.html">测试图与结果</a>
+        <a href="deploy-web.html">怎么上板出网页</a>
+        <a href="train-debug.html">优化与排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 人物离开</a>
+        <a href="../../../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../../../topics/training.html">专题 · 模型训练</a>
+        <a href="../../../topics/operators.html">专题 · 算子</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="callout tip"><span class="label">先看这两页</span>
+<p>完整文件清单见 <a href="files.html"><strong>交付文件全表</strong></a>；推到板上的文件和参数见 <a href="board-push.html"><strong>板端推送与参数</strong></a>。</p></div>
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>先看懂全貌</h1>
+        <p>把训练师交付包变成你能读懂的知识库：先展示真实产物，再用白话讲清每一步。</p>
+      </div>
+
+<div class="learn-box"><div class="learn-title">先记住三句话</div><p>① 训练产物是三种文件：电脑用的 <code>.pt</code>、交换用的 <code>.onnx</code>、板上用的 <code>.rknn</code>。② 这个模型只找「人」(person)，输入边长 416；「有没有人离开」是后面程序用状态机判断的，不是模型直接输出的。③ 交付包是学习/流程验证用，不是正式安防产品——桌面线材、墙角都可能被误判成人。</p></div>
+
+<h2>你手里的交付物（真实文件）</h2>
+<p class="muted">下面不是摘要，是交付包里实际存在的东西。点进各章可以看到文件内容。</p>
+<div class="artifact-grid">
+  <a class="artifact" href="models.html">
+    <div class="art-kicker">01 · 模型文件</div>
+    <h3>三种权重</h3>
+    <ul>
+      <li><code>best.pt</code> · 6.2 MB</li>
+      <li><code>best.onnx</code> · 12.1 MB</li>
+      <li><code>…rv1126b_fp.rknn</code> · 7.2 MB</li>
+    </ul>
+    <div class="art-foot">看懂三种格式 →</div>
+  </a>
+  <a class="artifact" href="train-params.html">
+    <div class="art-kicker">02 · 模型参数</div>
+    <h3>训练怎么训的</h3>
+    <ul>
+      <li>YOLOv8n · 15 轮 · batch 8</li>
+      <li>输入 416 · 单类 person</li>
+      <li>args.yaml / results.csv / 算子表</li>
+    </ul>
+    <div class="art-foot">看训练参数原文 →</div>
+  </a>
+  <a class="artifact" href="code.html">
+    <div class="art-kicker">03 · 代码示例</div>
+    <h3>从训练到板端</h3>
+    <ul>
+      <li>继续训练 / 导出 ONNX</li>
+      <li>转 RKNN / 电脑推理</li>
+      <li>板端网页与状态机</li>
+    </ul>
+    <div class="art-foot">对照代码讲解 →</div>
+  </a>
+  <a class="artifact" href="tests.html">
+    <div class="art-kicker">04 · 测试资料</div>
+    <h3>两张图 + 预测框</h3>
+    <ul>
+      <li>COCO128 公开样例图</li>
+      <li>电脑端参考 JSON</li>
+      <li>用于核对流程，不是验收</li>
+    </ul>
+    <div class="art-foot">看图和分数 →</div>
+  </a>
+</div>
+
+<h2>一张图串起来</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">全链路（人话版）</span></div><pre>电脑训练 → 得到 best.pt（可继续学）
+        ↓ 导出
+     best.onnx（算子清单，给转换器用）
+        ↓ RKNN Toolkit 转成板端格式
+     *.rknn（NPU 能跑）
+        ↓ 板子摄像头取帧 + 预处理
+     输出一堆候选框 [1,5,3549]
+        ↓ 程序做置信度过滤 + NMS
+     得到「画面里有几个人」
+        ↓ presence 状态机
+     有人 / 确认中 / 无人 / 未知
+        ↓ HTTP 网页 + ADB 转发
+     电脑浏览器 http://127.0.0.1:8766/</pre></div>
+
+<h2>关键数字（先有感觉）</h2>
+<div class="kpi-row">
+  <div class="kpi"><div class="kpi-n">416</div><div class="kpi-l">输入边长（像素）</div></div>
+  <div class="kpi"><div class="kpi-n">1</div><div class="kpi-l">类别：person</div></div>
+  <div class="kpi"><div class="kpi-n">262</div><div class="kpi-l">ONNX 算子节点</div></div>
+  <div class="kpi"><div class="kpi-n">0.65</div><div class="kpi-l">板端默认置信度</div></div>
+  <div class="kpi"><div class="kpi-n">3s</div><div class="kpi-l">无人确认等待</div></div>
+</div>
+<div class="callout note"><span class="label">输入输出一句话</span><p>电脑 ONNX 吃的是 RGB 浮点 <code>[1, 3, 416, 416]</code>；模型吐出 <code>[1, 5, 3549]</code>——5 个数里有 4 个框参数 + 1 个「像人」的分数；框多了要靠程序做 NMS 去重，NMS 不在模型图里。</p></div>
+
+<h2>建议阅读顺序</h2>
+<ol class="steps">
+  <li><a href="files.html">交付文件全表</a> — 包里每个文件叫什么、多大</li>
+  <li><a href="board-push.html">板端推送与参数</a> — 板上路径与默认参数</li>
+  <li><a href="models.html">三种模型文件</a> — 先分清 pt / onnx / rknn 各干什么</li>
+  <li><a href="train-params.html">训练参数</a> — 这模型当年怎么训出来的</li>
+  <li><a href="operators.html">算子是什么</a> — 为什么要查 SDK 支不支持</li>
+  <li><a href="code.html">代码在干什么</a> — 每个脚本解决哪一步</li>
+  <li><a href="tests.html">测试图与结果</a> — 看真实预测长什么样</li>
+  <li><a href="deploy-web.html">怎么上板出网页</a> — 从转换到浏览器</li>
+  <li><a href="train-debug.html">优化与排错</a> — 出问题先查哪</li>
+</ol>
+
+      <div class="footer-nav">
+        <a href="../index.html"><span class="dir">上级</span>人物离开检测</a>
+        <a href="index.html"><span class="dir">目录</span>先看懂全貌</a>
+      </div>
+      <p class="site-foot">知识库目的：让你看懂交付物与端侧链路 · 学习验证用，非正式安全产品</p>
+    </main>
+  </div>
+</body>
+</html>

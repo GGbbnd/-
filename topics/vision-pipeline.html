@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>视觉链路层 · 专题 · 知识库</title>
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../index.html">嵌吧！兄弟</a>
+      <a href="../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../projects/index.html">项目</a>
+      <a href="../mechanics/index.html">机械</a>
+      <a href="../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>专题</h4>
+      <nav>
+        <a href="index.html">专题总览</a>
+        <a href="vision-pipeline.html" class="active">视觉链路层</a>
+        <a href="operators.html">算子</a>
+        <a href="training.html">模型训练</a>
+        <a href="op-optimize.html">算子 / 模型优化</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../projects/person-leave/index.html">项目 · 人物离开</a>
+        <a href="../index.html">知识库首页</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Topic</span>
+        <h1>视觉链路层</h1>
+        <p>端侧视觉应用不是「一个模型」，而是一条可拆分、可优化的流水线。人物离开等业务挂在「后处理 + 业务逻辑」上，但每一层都会影响延迟与误报。</p>
+      </div>
+      <h2>五层流水线</h2>
+      <ol class="steps">
+        <li><strong>采集（Capture）</strong>
+          CSI / USB 相机、本地视频或 IPC 码流。常见：V4L2、RKMedia / MPP、gstreamer。关注分辨率、帧率、是否硬解。</li>
+        <li><strong>前处理（Preprocess）</strong>
+          resize、letterbox、归一化、色空（BGR/RGB/NV12）、ROI。瑞芯微板卡上优先走 <strong>RGA</strong>，少占 CPU。</li>
+        <li><strong>推理（Inference）</strong>
+          NPU 跑端侧模型：人体检测（必选），可选 ReID / 关键点。RV1126 / RV1109 使用 <strong>RKNN Toolkit1 + rknpu1</strong>（不是 Toolkit2）。</li>
+        <li><strong>后处理（Postprocess）</strong>
+          NMS、框坐标还原、置信度过滤、多目标跟踪、区域进出判定。这里往往比「再堆一个大模型」更划算。</li>
+        <li><strong>业务逻辑 / 告警（Business）</strong>
+          状态机：在岗 / 离开 / 超时；防抖；事件上报、录像、GPIO / 云端回调。</li>
+      </ol>
+      <div class="callout tip">
+        <span class="label">提示</span>
+        <p>优化顺序：先量每层耗时，再决定压检测模型、砍跟踪、还是把前处理搬到硬件加速。不要一上来只调学习率。</p>
+      </div>
+      <h2>人物离开如何挂上链路</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>层</th><th>典型内容</th><th>可优化点</th></tr></thead>
+          <tbody>
+            <tr><td>采集</td><td>固定机位俯视 / 斜视</td><td>降分辨率、跳帧（如 5–10 FPS）</td></tr>
+            <tr><td>前处理</td><td>letterbox 到检测输入</td><td>RGA；固定标定 ROI</td></tr>
+            <tr><td>推理</td><td>行人检测；可选外观特征</td><td>量化 / 预编译 / 更小 backbone</td></tr>
+            <tr><td>后处理</td><td>跟踪 + 区域 IoU / 中心点</td><td>轻量关联；去重防抖</td></tr>
+            <tr><td>业务</td><td>离开超时告警</td><td>阈值、冷却、多区域策略</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h2>两种挂载方式（概念）</h2>
+      <h3>方案 A · 区域无人（检测即可）</h3>
+      <p class="muted">监测区内连续若干帧无人体框 → 判定「离开 / 离岗」。实现简单，但无法区分「A 走 B 来」。</p>
+      <h3>方案 B · 按人跟踪离开（检测 + 跟踪）</h3>
+      <p class="muted">为每人分配 track_id，看该 ID 是否离开区域或从画面消失。更精细，算力与 ID 切换问题也更大。</p>
+      <div class="callout note">
+        <span class="label">注意</span>
+        <p>未量化 YOLO + DeepSORT 在 RV1126 上可能约 1s/帧；量化与预编译后通常才有实时可能。请以板实测为准。</p>
+      </div>
+      <div class="footer-nav">
+        <a href="index.html"><span class="dir">上级</span>专题总览</a>
+        <a href="operators.html"><span class="dir">下一页</span>算子</a>
+      </div>
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

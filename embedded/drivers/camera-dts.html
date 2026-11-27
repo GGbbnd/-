@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>把 Sensor 写进设备树 · 嵌吧！兄弟</title>
+  <link rel="stylesheet" href="../../assets/site.css?v=20261116a" />
+</head>
+<body>
+    <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="请回首页用 ⌘K 搜索">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>嵌入式知识</h4>
+      <nav>
+        <a href="../../embedded/index.html">总览</a>
+      </nav>
+      <h4>模块应用</h4>
+      <nav>
+        <a href="../../embedded/apps/index.html">模块应用总览</a>
+        <a href="../../embedded/apps/ros.html">ROS 基础知识</a>
+        <a href="../../embedded/apps/ros-nav.html" class="branch">导航包</a>
+        <a href="../../embedded/apps/ros-nav-tf.html" class="branch branch2">把车接进 TF</a>
+        <a href="../../embedded/apps/ros-nav-map.html" class="branch branch2">建图与地图文件</a>
+        <a href="../../embedded/apps/ros-nav-run.html" class="branch branch2">拉起导航与排错</a>
+        <a href="../../embedded/apps/ros-nav-sim.html" class="branch branch2">用虚拟车学习</a>
+        <a href="../../embedded/apps/ros-nav-control.html" class="branch branch2">规划与运控</a>
+        <a href="../../embedded/apps/ros-nav-arch.html" class="branch branch2">小车本体架构</a>
+        <a href="../../embedded/apps/qt.html">Qt</a>
+        <a href="../../embedded/apps/av.html">音视频知识</a>
+        <a href="../../embedded/apps/yolo.html">YOLO 相关</a>
+      </nav>
+      <h4>驱动</h4>
+      <nav>
+        <a href="../../embedded/drivers/index.html">驱动总览</a>
+        <a href="../../embedded/drivers/wifi.html">WiFi 驱动</a>
+        <a href="../../embedded/drivers/bluetooth.html">蓝牙驱动</a>
+        <a href="../../embedded/drivers/camera.html" class="branch">摄像头驱动</a>
+        <a href="../../embedded/drivers/camera-dts.html" class="branch branch2 active">把 Sensor 写进设备树</a>
+        <a href="../../embedded/drivers/camera-sensor.html" class="branch branch2">Sensor 子设备驱动</a>
+        <a href="../../embedded/drivers/camera-run.html" class="branch branch2">拉起出图与排错</a>
+        <a href="../../embedded/drivers/imu.html">IMU 驱动</a>
+        <a href="../../embedded/drivers/display.html">屏幕驱动</a>
+      </nav>
+      <h4>ISP</h4>
+      <nav>
+        <a href="../../embedded/isp/index.html">ISP 总览</a>
+        <a href="../../embedded/isp/calibration.html">基础标定</a>
+        <a href="../../embedded/isp/pipeline.html">流程</a>
+        <a href="../../embedded/isp/algorithms.html">内部转换算法</a>
+      </nav>
+      <h4>电机控制</h4>
+      <nav>
+        <a href="../../embedded/motor/index.html">电机控制</a>
+      </nav>
+      <h4>分类</h4>
+      <nav>
+        <a href="../../index.html">嵌吧！兄弟首页</a>
+        <a href="../../embedded/index.html">嵌入式知识</a>
+        <a href="../../projects/index.html">项目</a>
+        <a href="../../mechanics/index.html">机械</a>
+        <a href="../../models/index.html">AI模型</a>
+      </nav>
+    </aside>
+    <main class="content content-map">
+      <div class="page-head">
+        <span class="badge">摄像头入门 1 / 3</span>
+        <h1>把 Sensor 写进设备树</h1>
+        <p>入门的第一步不是开流抓图，而是先把 Sensor 的 I2C 地址、时钟、复位和 CSI 端点写进设备树，并接到 CIF / ISP。节点名全部来自这份 dtsi，不另编例子。</p>
+      </div>
+      <p>入门路径：<a href="camera.html">总览</a> → <span class="path-now">把 Sensor 写进设备树</span> → <a href="camera-sensor.html">Sensor 子设备驱动</a> → <a href="camera-run.html">拉起出图与排错</a></p>
+
+      <div class="learn-box">
+        <div class="learn-title">先定调</div>
+        <p>对照文件是 <code>设备树与驱动源码_2026-07-27/DTS/</code> 里的三份：主文件 <code>ido-evb1126b-v1a-next-sub-mixed.dts</code>，它包含 <code>ido-evb1126b-v1a_next-sub-mixed.dtsi</code>，后者再包含 <code>rv1126b-cam-sub-sc132+sc533.dtsi</code>。板名按荣品 RV1126B 记；DTS 里的 <code>model</code> 是 <code>Industio EVB1126B Mixed Camera Board</code>，<code>compatible</code> 是 <code>Industio,ido-evb1126b-mixed</code> 和 <code>rockchip,rv1126b</code>。下面摘录都做了 HTML 转义，注释写在对应项的上一行。</p>
+      </div>
+
+      <div class="term-box" id="vocab">
+        <div class="learn-title">本页术语 · 读音与意思</div>
+        <p class="ipa-note">音标用国际音标（IPA <span class="ipa" lang="en-fonipa">/ˌaɪ piː ˈeɪ/</span>）。能当单词读的就按单词标，缩写若是逐字母读，就按字母标。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>术语</th><th>音标</th><th>意思</th></tr>
+            </thead>
+            <tbody>
+            <tr><td><code>device tree</code> / <code>DTS</code> / <code>DTSI</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/dɪˈvaɪs triː/；/ˌdiː tiː ˈes/；/ˌdiː tiː es ˈaɪ/</span></td><td>设备树及其源文件、可被包含的片段。</td></tr>
+            <tr><td><code>I2C</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌaɪ tuː ˈsiː/</span></td><td>Sensor 控制总线。本树 CAM0/CAM1 在 <code>&amp;i2c3</code>，CAM2/CAM3 在 <code>&amp;i2c4</code>。</td></tr>
+            <tr><td><code>compatible</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/kəmˈpætəbl/</span></td><td>和驱动 <code>of_match</code> 表对上的字符串，例如 <code>smartsens,sc132gs</code>。</td></tr>
+            <tr><td><code>xvclk</code> / <code>MCLK</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/em klɒk/</span></td><td>设备树里时钟名字是 <code>xvclk</code>，也就是传感器主时钟。</td></tr>
+            <tr><td><code>reset</code> / <code>GPIO</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/rɪˈset/；/ˌdʒiː piː aɪ ˈəʊ/</span></td><td>本树只有 <code>reset-gpios</code>，没有写 <code>pwdn-gpios</code>。</td></tr>
+            <tr><td><code>endpoint</code> / <code>port</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈendpɔɪnt/；/pɔːt/</span></td><td>媒体链路的端口和端点，必须成对写 <code>remote-endpoint</code>。</td></tr>
+            <tr><td><code>lane</code> / <code>CSI-2</code> / <code>DPHY</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/leɪn/；/ˌsiː es aɪ ˈtuː/；/ˌdiː faɪ/</span></td><td>数据通道和物理层。本树四路都是 <code>data-lanes = &lt;1 2&gt;</code>。</td></tr>
+            <tr><td><code>CIF</code> / <code>rkcif</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌsiː aɪ ˈef/</span></td><td>Rockchip 摄像头接口，节点如 <code>&amp;rkcif_mipi_lvds1</code>。</td></tr>
+            <tr><td><code>ISP</code> / <code>rkisp</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌaɪ es ˈpiː/</span></td><td>图像信号处理器，虚拟通道写成 <code>&amp;rkisp_vir0</code> 到 <code>vir3</code>。</td></tr>
+            <tr><td><code>regulator</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈreɡjʊleɪtə/</span></td><td>电源。本树 Sensor 用 <code>avdd</code> / <code>dovdd</code> / <code>dvdd</code> 三路。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2 id="files">三份文件怎么叠在一起</h2>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">ido-evb1126b-v1a-next-sub-mixed.dts</span></div>
+        <pre><code><span class="comment">/* 主 DTS：先把混合配置 dtsi 拉进来 */</span>
+#include "ido-evb1126b-v1a_next-sub-mixed.dtsi"
+
+<span class="comment">/* 板名和兼容字符串，固件指南里核对 /proc/device-tree/model 时用的就是它 */</span>
+/ {
+        board = "RV1126B";
+        model = "Industio EVB1126B Mixed Camera Board";
+        compatible = "Industio,ido-evb1126b-mixed", "rockchip,rv1126b";
+};</code></pre>
+      </div>
+      <p><code>ido-evb1126b-v1a_next-sub-mixed.dtsi</code> 第 11 行是 <code>#include "rv1126b-cam-sub-sc132+sc533.dtsi"</code>。摄像头节点几乎都写在这份 cam dtsi 里。同目录还有编译产物 <code>.dtb</code>，入门不要从二进制反推。</p>
+
+      <h2 id="map">四路在注释里怎么接</h2>
+      <p>cam dtsi 文件头把四路写成「每路一条独立 pipeline」。I2C 地址、DPHY 和 CIF / ISP 的对应关系如下——这是注释里的目标接法：</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">rv1126b-cam-sub-sc132+sc533.dtsi 文件头注释</span></div>
+        <pre><code><span class="comment">/* Mixed Camera DTSI: 2x SC132GS + 2x SC533HGS */</span>
+<span class="comment">/* CAM0=SC533@0x32, CAM1=SC132@0x33, CAM2=SC132@0x31, CAM3=SC533@0x30 */</span>
+<span class="comment">/* CAM0(0x32) → dphy1 → mipi0_csi2 → rkcif_mipi_lvds  → isp_vir0 */</span>
+<span class="comment">/* CAM1(0x33) → dphy2 → mipi1_csi2 → rkcif_mipi_lvds1 → isp_vir1 */</span>
+<span class="comment">/* CAM2(0x31) → dphy4 → mipi2_csi2 → rkcif_mipi_lvds2 → isp_vir2 */</span>
+<span class="comment">/* CAM3(0x30) → dphy5 → mipi3_csi2 → rkcif_mipi_lvds3 → isp_vir3 */</span></code></pre>
+      </div>
+      <p>CAM0 和 CAM1 在 <code>&amp;i2c3</code>，CAM2 和 CAM3 在 <code>&amp;i2c4</code>。不用的 <code>&amp;csi2_dphy0</code>、<code>&amp;csi2_dphy3</code> 被写成 <code>status = "disabled"</code>。解析文档里的链路频率是：DPHY2 上的 SC132 为 360 Mbps / 2 lane，DPHY1 上的 SC533 为 972 Mbps / 2 lane。这份 dtsi 的 endpoint 里只写了 <code>data-lanes</code>，没有再写 <code>link-frequencies</code>。</p>
+
+      <h2 id="supply">电源、时钟和复位</h2>
+      <p>dtsi 开头先定义了三路固定电源，再被 Sensor 节点引用：<code>avdd-supply</code> 接 <code>vcc2v8_sys</code>（2.8 V），<code>dovdd-supply</code> 接 <code>vcc1v8_sys</code>（1.8 V），<code>dvdd-supply</code> 接 <code>vcc1v2_sys</code>（1.2 V）。驱动 probe 时按名字取的就是 <code>avdd</code> / <code>dovdd</code> / <code>dvdd</code>。</p>
+      <p>时钟在节点里写成 <code>clocks = &lt;&amp;cru CLK_MIPIx_OUT2IO&gt;</code>，<code>clock-names = "xvclk"</code>，并配上对应的 <code>cam_clkN_pins</code>。复位只用 <code>reset-gpios</code>：SC533 是 <code>GPIO_ACTIVE_HIGH</code>，SC132 是 <code>GPIO_ACTIVE_LOW</code>。不要凭经验再补一个本文件没有的 <code>pwdn-gpios</code>。</p>
+
+      <h2 id="node">一颗 Sensor 节点长什么样</h2>
+      <p>下面是 CAM1：I2C 地址 0x33 的 SC132GS。它是入门时最值得先看懂的一颗，因为后面的 0 字节问题就出在这条路上。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">CAM1 SC132GS @0x33（摘自 cam dtsi）</span></div>
+        <pre><code>&amp;i2c3 {
+    <span class="comment">/* compatible 必须和 sc132gs_sub.c 里 of_match 一致 */</span>
+    sc132gs_2: sc132gs-2@33 {
+        compatible = "smartsens,sc132gs";
+        status = "okay";
+        <span class="comment">/* I2C 7 位地址 0x33 */</span>
+        reg = &lt;0x33&gt;;
+        <span class="comment">/* 主时钟 xvclk，对应驱动里 devm_clk_get(..., "xvclk") */</span>
+        clocks = &lt;&amp;cru CLK_MIPI1_OUT2IO&gt;;
+        clock-names = "xvclk";
+        avdd-supply = &lt;&amp;vcc2v8_sys&gt;;
+        dovdd-supply = &lt;&amp;vcc1v8_sys&gt;;
+        dvdd-supply = &lt;&amp;vcc1v2_sys&gt;;
+        <span class="comment">/* SC132 复位低有效，脚在 gpio6 RK_PA2 */</span>
+        reset-gpios = &lt;&amp;gpio6 RK_PA2 GPIO_ACTIVE_LOW&gt;;
+        pinctrl-names = "default";
+        pinctrl-0 = &lt;&amp;cam_clk1_pins&gt;;
+        <span class="comment">/* 模组信息，给 RKMODULE_GET_MODULE_INFO / rkaiq 匹配 IQ 用 */</span>
+        rockchip,camera-module-index = &lt;1&gt;;
+        rockchip,camera-module-facing = "back";
+        rockchip,camera-module-name = "default";
+        rockchip,camera-module-lens-name = "default";
+        port {
+            <span class="comment">/* 数据端点：对端应是 DPHY2 的输入 endpoint */</span>
+            sc132gs_2_out: endpoint {
+                remote-endpoint = &lt;&amp;csi2_dphy2_input0&gt;;
+                data-lanes = &lt;1 2&gt;;
+            };
+        };
+    };
+};</code></pre>
+      </div>
+      <p>同一条 I2C3 上还有 CAM0：<code>sc533hgs_1@32</code>，<code>compatible = "smartsens,sc533hgs"</code>，时钟是 <code>CLK_MIPI0_OUT2IO</code>，复位是 <code>&amp;gpio6 RK_PA1 GPIO_ACTIVE_HIGH</code>，端点接到 <code>&amp;csi2_dphy1_input0</code>，同样 2 lane。</p>
+
+      <h2 id="hook">怎样接到 DPHY、CIF 和 ISP</h2>
+      <p>以 CAM1 为例，设备树把这条链路一段一段勾上。每一段都是「本端 endpoint 的 remote-endpoint = 对端」。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">CAM1：DPHY2 → CSI2 → CIF → ISP</span></div>
+        <pre><code><span class="comment">/* DPHY2 输入来自 sc132gs_2_out，输出送给 mipi1_csi2 */</span>
+&amp;csi2_dphy2 {
+    status = "okay";
+    ports {
+        port@0 {
+            csi2_dphy2_input0: endpoint@0 {
+                remote-endpoint = &lt;&amp;sc132gs_2_out&gt;;
+                data-lanes = &lt;1 2&gt;;
+            };
+        };
+        port@1 {
+            csidphy2_out: endpoint@0 {
+                remote-endpoint = &lt;&amp;mipi1_csi2_input&gt;;
+            };
+        };
+    };
+};
+
+<span class="comment">/* MIPI CSI-2 控制器：一端接 DPHY，一端接 CIF 输入 cif_mipi_in1 */</span>
+&amp;mipi1_csi2 {
+    status = "okay";
+    ports {
+        port@0 {
+            mipi1_csi2_input: endpoint@0 {
+                remote-endpoint = &lt;&amp;csidphy2_out&gt;;
+            };
+        };
+        port@1 {
+            mipi1_csi2_output: endpoint@0 {
+                remote-endpoint = &lt;&amp;cif_mipi_in1&gt;;
+            };
+        };
+    };
+};
+
+<span class="comment">/* 打开 CIF / CIF IOMMU，以及这一路的 lvds 输入和 sditf 桥 */</span>
+&amp;rkcif { status = "okay"; };
+&amp;rkcif_mmu { status = "okay"; };
+&amp;rkcif_mipi_lvds1 {
+    status = "okay";
+    port {
+        cif_mipi_in1: endpoint {
+            remote-endpoint = &lt;&amp;mipi1_csi2_output&gt;;
+        };
+    };
+};
+&amp;rkcif_mipi_lvds1_sditf {
+    status = "okay";
+    port {
+        mipi_lvds1_sditf: endpoint {
+            remote-endpoint = &lt;&amp;isp_vir1&gt;;
+        };
+    };
+};
+
+<span class="comment">/* ISP 虚拟通道 1 接回 sditf；ISP 自己的 IOMMU 也要打开 */</span>
+&amp;rkisp { status = "okay"; };
+&amp;rkisp_mmu { status = "okay"; };
+&amp;rkisp_vir1 {
+    status = "okay";
+    port {
+        isp_vir1: endpoint@0 {
+            remote-endpoint = &lt;&amp;mipi_lvds1_sditf&gt;;
+        };
+    };
+};</code></pre>
+      </div>
+      <p>dtsi 末尾还打开了 <code>&amp;rkvpss</code> 和四路 <code>rkvpss_vir*</code>，以及用 PWM0 CH5 做帧同步触发（注释写周期 33333333 ns，约 30 fps，脚在 GPIO4_PA3）。帧同步的完整落法属于后面的分支，入门先知道板上有这一路触发即可。</p>
+
+      <h2 id="pitfall">写树时资料里出现过的问题</h2>
+      <div class="callout note"><span class="label">先核对 remote-endpoint 是否成对</span>
+        <p>CAM0 / CAM1 这一侧，两端的 <code>remote-endpoint</code> 是对得上的。同一份 <code>rv1126b-cam-sub-sc132+sc533.dtsi</code> 里，CAM2 / CAM3 却对不齐：文件头写 CAM2(0x31)→dphy4→mipi2、CAM3(0x30)→dphy5→mipi3，但 <code>sc132gs_3@31</code> 的端点指向 <code>&amp;csi2_dphy5_input0</code>，<code>sc533hgs_4@30</code> 指向 <code>&amp;csi2_dphy4_input0</code>；DPHY 输入端又分别写了相反的 sensor；<code>rkcif_mipi_lvds2</code> 的 <code>cif_mipi_in2</code> 指向 <code>&amp;mipi3_csi2_output</code>，而 <code>mipi2_csi2_output</code> 指向的是 <code>&amp;cif_mipi_in2</code>。两端交叉时，media 拓扑会对错路。入门时不要自行改一版「正确树」就当事实，先把每一对 endpoint 两边都读一遍。</p>
+      </div>
+      <ul>
+        <li><code>compatible</code> 必须和驱动匹配：SC132 是 <code>smartsens,sc132gs</code>，SC533 是 <code>smartsens,sc533hgs</code>。</li>
+        <li>复位极性不能照抄：同一份树里 SC132 低有效、SC533 高有效，脚位也不同（<code>gpio6</code> 的 PA1–PA4）。</li>
+        <li><code>clock-names</code> 必须是 <code>xvclk</code>，否则驱动 <code>devm_clk_get(dev, "xvclk")</code> 会失败。</li>
+        <li>调试笔记 <code>debug-iic4-zero-frame.md</code> 里，<code>i2c4</code> 两路能探测到总线，但 probe 读到的芯片 ID 是 0、返回 -5，随后 <code>rkcif-mipi-lvds2/3</code> 报 <code>get remote terminal sensor failed</code>。能读 ID 和真正出图不是一回事；I2C 不通时，先别在 CIF 上抓帧。</li>
+        <li>解析文档把 lane 数、链路频率和 <code>supported_modes</code> 不一致列为「收不到帧」的常见原因。这份 dtsi 没写 <code>link-frequencies</code>，核对时要回到驱动模式表，不要补造设备树属性。</li>
+      </ul>
+
+      <p><a href="camera.html">← 摄像头驱动总览</a> · <a href="camera-sensor.html">下一步：Sensor 子设备驱动 →</a></p>
+      <p class="site-foot">嵌吧！兄弟 · 嵌入式知识 · 项目 · 机械 · AI 模型 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

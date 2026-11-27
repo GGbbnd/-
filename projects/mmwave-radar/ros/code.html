@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>关键代码精读 · 毫米波雷达 ROS · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>学习路径</h4>
+      <nav>
+        <a href="index.html">先看懂全貌</a>
+        <a href="environment.html">设备环境与参数</a>
+        <a href="camera.html">相机工作流</a>
+        <a href="radar.html">雷达 ROS 节点</a>
+        <a href="messages.html">消息与话题全表</a>
+        <a href="code.html" class="active">关键代码精读</a>
+        <a href="web.html">网页与 rosbridge</a>
+        <a href="deploy.html">构建与部署</a>
+        <a href="files.html">源码与板端文件全表</a>
+        <a href="debug.html">排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 毫米波雷达</a>
+        <a href="../../../platforms/horizon/index.html">平台 · 地平线 X3</a>
+        <a href="../../../platforms/horizon/tros.html">TogetheROS / xros</a>
+        <a href="../../../platforms/horizon/environment.html">平台环境路径</a>
+        <a href="../../person-leave/index.html">人物离开（RV1126B，不走 ROS）</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>关键代码精读</h1>
+        <p>对照仓库原文读 launch、节点、消息、systemd 和页面订阅。不是伪代码。</p>
+        
+      </div>
+<div class="learn-box"><div class="learn-title">怎么读这一页</div>
+<p>下面每段都是仓库里的原文，没有改写成伪代码。我先用几句话说明这段在整条链上的位置，再给你看代码。行号以当前 v2.0.0 树为准；若你本地有未提交修改，以你打开的文件为准。</p>
+</div>
+
+<h2>1. 雷达 launch：三个参数启动一个节点</h2>
+<p>文件：<code>cpp_version/cpp_refactor/ros2_ws/src/iwr_ros2/launch/iwr_radar.launch.py</code>。systemd 只调用这个文件，不在命令行里再塞复杂参数。串口路径、波特率、frame_id 都是 launch 参数，同时也是节点参数。</p>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">iwr_radar.launch.py（全文）</span></div><pre><code>from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        DeclareLaunchArgument(
+            &quot;serial_port&quot;,
+            default_value=&quot;/dev/iwr-radar-data&quot;,
+            description=&quot;CP2105 radar data UART path&quot;,
+        ),
+        DeclareLaunchArgument(&quot;baud&quot;, default_value=&quot;921600&quot;),
+        DeclareLaunchArgument(&quot;frame_id&quot;, default_value=&quot;radar&quot;),
+        Node(
+            package=&quot;iwr_ros2&quot;,
+            executable=&quot;iwr_radar_node&quot;,
+            name=&quot;iwr_radar_node&quot;,
+            output=&quot;screen&quot;,
+            parameters=[{
+                &quot;serial_port&quot;: LaunchConfiguration(&quot;serial_port&quot;),
+                &quot;baud&quot;: LaunchConfiguration(&quot;baud&quot;),
+                &quot;frame_id&quot;: LaunchConfiguration(&quot;frame_id&quot;),
+            }],
+        ),
+    ])
+</code></pre></div>
+
+<h2>2. 节点构造：声明参数、四路发布、拉起接收线程</h2>
+<p>文件：<code>iwr_radar_node.cpp</code>。节点名固定为 <code>iwr_radar_node</code>，因此参数服务前缀就是 <code>/iwr_radar_node/…</code>。QoS 是可靠、队列 10。接收不在 ROS 执行器里阻塞，而是独立 <code>std::thread</code>。</p>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">iwr_radar_node.cpp · 构造函数</span></div><pre><code>/** 发布真实串口解码后的雷达目标、点云和生命体征。 */
+class IwrRadarNode final : public rclcpp::Node {
+public:
+    /** 构造 ROS 发布器并启动串口接收线程。 */
+    IwrRadarNode()
+        : Node(&quot;iwr_radar_node&quot;), profile_(load_profile()), gateway_(profile_) {
+        serial_port_ = declare_parameter&lt;std::string&gt;(
+            &quot;serial_port&quot;, &quot;/dev/iwr-radar-data&quot;);
+        cli_port_ = declare_parameter&lt;std::string&gt;(&quot;cli_port&quot;, &quot;/dev/iwr-radar-cli&quot;);
+        baud_ = declare_parameter&lt;int&gt;(&quot;baud&quot;, 921600);
+        frame_id_ = declare_parameter&lt;std::string&gt;(&quot;frame_id&quot;, &quot;radar&quot;);
+        radar_config_.start_frequency_ghz = declare_parameter&lt;double&gt;(&quot;radar_start_frequency_ghz&quot;, 60.25);
+        radar_config_.frequency_slope_mhz_us = declare_parameter&lt;double&gt;(&quot;radar_frequency_slope_mhz_us&quot;, 65.0);
+        radar_config_.range_start_m = declare_parameter&lt;double&gt;(&quot;radar_range_start_m&quot;, 0.30);
+        radar_config_.range_end_m = declare_parameter&lt;double&gt;(&quot;radar_range_end_m&quot;, 0.90);
+        radar_config_.frame_period_ms = declare_parameter&lt;int&gt;(&quot;radar_frame_period_ms&quot;, 50);
+        radar_config_.vital_window_frames = declare_parameter&lt;int&gt;(&quot;radar_vital_window_frames&quot;, 192);
+        radar_transmit_enabled_ = declare_parameter&lt;bool&gt;(&quot;radar_transmit_enabled&quot;, false);
+        // 部署服务在本节点之前完成初次配置；该参数标记已有底层配置。
+        radar_configuration_observed_.store(radar_transmit_enabled_, std::memory_order_relaxed);
+        const auto configuration_file = declare_parameter&lt;std::string&gt;(
+            &quot;radar_configuration_file&quot;, &quot;/opt/iwr/profiles/vital_signs_balanced.cfg&quot;);
+        radar_controller_ = std::make_unique&lt;iwr::RadarController&gt;(cli_port_, 115200, configuration_file);
+        parameter_callback_ = add_on_set_parameters_callback(
+            [this](const std::vector&lt;rclcpp::Parameter&gt;&amp; parameters) { return on_parameters(parameters); });
+        const auto qos = rclcpp::QoS(rclcpp::KeepLast(10)).reliable();
+        raw_frames_pub_ = create_publisher&lt;iwr_msgs::msg::RadarFrame&gt;(&quot;/iwr/raw_frames&quot;, qos);
+        targets_pub_ = create_publisher&lt;iwr_msgs::msg::RadarTargets&gt;(&quot;/iwr/targets&quot;, qos);
+        points_pub_ = create_publisher&lt;sensor_msgs::msg::PointCloud2&gt;(&quot;/iwr/points&quot;, qos);
+        vitals_pub_ = create_publisher&lt;iwr_msgs::msg::VitalSigns&gt;(&quot;/iwr/vitals&quot;, qos);
+
+        if (baud_ &lt;= 0) throw std::invalid_argument(&quot;baud must be positive&quot;);
+        worker_ = std::thread([this] { receive_loop(); });
+        RCLCPP_INFO(get_logger(), &quot;Listening on %s at %d baud; topics: /iwr/raw_frames, /iwr/targets, /iwr/points, /iwr/vitals&quot;,
+                    serial_port_.c_str(), baud_);
+    }
+</code></pre></div>
+
+<h2>3. 接收循环：串口 → 时钟 → 网关 → 发布</h2>
+<p>这里能看见为什么 USB 掉线不会把整个 ROS 进程打死：异常被抓住，transport 丢失标志立起来，时钟和网关复位，1 秒后重开数据口。也能看见时间戳策略：先用稳态时钟记下「刚收到」，再用 <code>stamp_mapper_.map(step.sensor_time_us, now())</code> 生成消息头时间。</p>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">iwr_radar_node.cpp · receive_loop()</span></div><pre><code>    /** 在独立线程中持续接收并同步处理实时串口帧。 */
+    void receive_loop() noexcept {
+        while (!stopping_.load(std::memory_order_relaxed)) {
+            try {
+                iwr::TransportOptions options;
+                options.source = iwr::TransportOptions::Source::serial;
+                options.input = serial_port_;
+                options.baud = baud_;
+                options.stop_predicate = [this] { return stopping_.load(std::memory_order_relaxed); };
+                iwr::RadarTransport transport;
+                const auto stats = transport.run(options, [this](const iwr::RadarFrameView&amp; frame) {
+                    const auto frame_time_ns = std::chrono::duration_cast&lt;std::chrono::nanoseconds&gt;(
+                        std::chrono::steady_clock::now().time_since_epoch()).count();
+                    last_frame_monotonic_ns_.store(frame_time_ns, std::memory_order_relaxed);
+                    radar_configuration_observed_.store(true, std::memory_order_relaxed);
+                    radar_transport_context_lost_.store(false, std::memory_order_relaxed);
+                    radar_cli_faulted_.store(false, std::memory_order_relaxed);
+                    if (reset_gateway_on_next_frame_.exchange(false, std::memory_order_relaxed)) {
+                        sequence_clock_.reset();
+                        stamp_mapper_.reset();
+                        gateway_.reset();
+                    }
+                    const auto step = sequence_clock_.advance(frame);
+                    if (!step.accepted) return;
+                    if (step.reset_gateway) {
+                        stamp_mapper_.reset();
+                        gateway_.reset();
+                    }
+                    const auto frame_stamp = stamp_mapper_.map(step.sensor_time_us, now());
+                    auto result = gateway_.process(frame, step.sensor_time_us);
+                    if (!result.range_m || !std::isfinite(*result.range_m) || *result.range_m &lt;= 0.0)
+                        result.range_m = locked_target_range_m(frame.stats, radar_config_, result.state);
+                    publish_raw_frame(frame, frame_stamp);
+                    publish_targets(frame, frame_stamp);
+                    publish_vitals(result, frame_stamp);
+                });
+                RCLCPP_INFO(get_logger(), &quot;Serial receive ended: frames=%lu bytes=%lu dropped=%lu bad=%lu&quot;,
+                            static_cast&lt;unsigned long&gt;(stats.frames),
+                            static_cast&lt;unsigned long&gt;(stats.bytes),
+                            static_cast&lt;unsigned long&gt;(stats.dropped_frames),
+                            static_cast&lt;unsigned long&gt;(stats.bad_packets));
+            } catch (const std::exception&amp; error) {
+                if (stopping_.load(std::memory_order_relaxed)) break;
+                // 保留原参数，但 USB 丢失后不能假定硬件仍保存旧配置。
+                radar_transport_context_lost_.store(true, std::memory_order_relaxed);
+                last_frame_monotonic_ns_.store(0, std::memory_order_relaxed);
+                radar_cli_faulted_.store(false, std::memory_order_relaxed);
+                RCLCPP_ERROR(get_logger(), &quot;Radar serial receiver failed; retrying: %s&quot;, error.what());
+            }
+            if (stopping_.load(std::memory_order_relaxed)) break;
+            sequence_clock_.reset();
+            stamp_mapper_.reset();
+            gateway_.reset();
+            RCLCPP_WARN(get_logger(), &quot;Reopening the radar data UART after a 1 second delay&quot;);
+            for (int tick = 0; tick &lt; 10 &amp;&amp; !stopping_.load(std::memory_order_relaxed); ++tick)
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+    }
+</code></pre></div>
+
+<h3>时间戳映射本身</h3>
+<p><code>SensorStampMapper</code> 把「按帧序号推导的采样微秒」锚到第一帧到达时的 ROS 时间上。采样时间为 0，或时间回绕，就退回到达时间。这样网页上的波形横轴跟的是雷达采样间隔，而不是处理卡住的时间。</p>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">sensor_stamp_mapper.cpp（全文）</span></div><pre><code>#include &quot;iwr_ros2/sensor_stamp_mapper.hpp&quot;
+
+namespace iwr_ros2 {
+
+void SensorStampMapper::reset() noexcept {
+    origin_sensor_us_.reset();
+    origin_ros_time_.reset();
+    last_sensor_us_ = 0;
+}
+
+rclcpp::Time SensorStampMapper::map(std::uint64_t sensor_time_us,
+                                   const rclcpp::Time&amp; received_at) {
+    if (sensor_time_us == 0) return received_at;
+    if (!origin_sensor_us_ || sensor_time_us &lt;= last_sensor_us_) {
+        origin_sensor_us_ = sensor_time_us;
+        origin_ros_time_ = received_at;
+    }
+    last_sensor_us_ = sensor_time_us;
+    const auto elapsed_ns = static_cast&lt;std::int64_t&gt;(sensor_time_us - *origin_sensor_us_) * 1000;
+    return *origin_ros_time_ + rclcpp::Duration::from_nanoseconds(elapsed_ns);
+}
+</code></pre></div>
+
+<h2>4. 参数回调：页面的「开始 / 停止」其实走这里</h2>
+<p>没有自定义 Service。rosbridge 调用 <code>set_parameters_atomically</code> 时，ROS 会进入 <code>on_parameters</code>。请特别注意三道闸：校验失败立即返回；已经初始化却要改波形则拒绝（防止 MSS Exception）；同参数且两秒内还有实时帧则跳过重复 sensorStart。恢复路径调用 <code>radar_controller_->resume()</code>。</p>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">iwr_radar_node.cpp · on_parameters()</span></div><pre><code>    /** 校验前端提交的 ROS 参数，并在请求时通过 CLI 控制真实雷达。
+     * 参数：parameters 为 ROS 参数服务收到的原子参数列表。
+     * 返回值：成功标记及设备响应文本；拒绝时保留原参数状态。
+     */
+    rcl_interfaces::msg::SetParametersResult on_parameters(
+        const std::vector&lt;rclcpp::Parameter&gt;&amp; parameters) {
+        rcl_interfaces::msg::SetParametersResult result;
+        auto candidate = radar_config_;
+        bool configuration_changed = false;
+        bool transmit_requested = radar_transmit_enabled_;
+        bool transmit_was_requested = false;
+        for (const auto&amp; parameter : parameters) {
+            const auto&amp; name = parameter.get_name();
+            if (name == &quot;radar_start_frequency_ghz&quot;) {
+                candidate.start_frequency_ghz = parameter.as_double(); configuration_changed = true;
+            } else if (name == &quot;radar_frequency_slope_mhz_us&quot;) {
+                candidate.frequency_slope_mhz_us = parameter.as_double(); configuration_changed = true;
+            } else if (name == &quot;radar_range_start_m&quot;) {
+                candidate.range_start_m = parameter.as_double(); configuration_changed = true;
+            } else if (name == &quot;radar_range_end_m&quot;) {
+                candidate.range_end_m = parameter.as_double(); configuration_changed = true;
+            } else if (name == &quot;radar_frame_period_ms&quot;) {
+                candidate.frame_period_ms = static_cast&lt;std::uint32_t&gt;(parameter.as_int()); configuration_changed = true;
+            } else if (name == &quot;radar_vital_window_frames&quot;) {
+                candidate.vital_window_frames = static_cast&lt;std::uint32_t&gt;(parameter.as_int()); configuration_changed = true;
+            } else if (name == &quot;radar_transmit_enabled&quot;) {
+                transmit_requested = parameter.as_bool(); transmit_was_requested = true;
+            }
+        }
+        const auto validation_error = iwr::validate_radar_control_parameters(candidate);
+        if (!validation_error.empty()) {
+            result.successful = false;
+            result.reason = validation_error;
+            return result;
+        }
+        if (radar_configuration_observed_.load(std::memory_order_relaxed) &amp;&amp;
+            !same_radar_configuration(candidate, radar_config_)) {
+            result.successful = false;
+            result.reason = &quot;当前固件已完成底层初始化，仅支持原参数停止/恢复。修改波形参数需要通过设备配置流程重新初始化，已阻止热配置以避免 MSS 异常。&quot;;
+            return result;
+        }
+        bool serial_command_attempted = false;
+        bool start_skipped_for_live_stream = false;
+        try {
+            if (transmit_was_requested) {
+                if (transmit_requested) {
+                    const auto last_frame_ns = last_frame_monotonic_ns_.load(std::memory_order_relaxed);
+                    const auto now_ns = std::chrono::duration_cast&lt;std::chrono::nanoseconds&gt;(
+                        std::chrono::steady_clock::now().time_since_epoch()).count();
+                    // sensorStop 后仍可能剩下刚接收的帧，不能据此误判为仍在发射。
+                    const bool stream_is_live = radar_transmit_enabled_ &amp;&amp; last_frame_ns &gt; 0 &amp;&amp;
+                        now_ns - last_frame_ns &lt;= 2&#x27;000&#x27;000&#x27;000LL;
+                    if (stream_is_live &amp;&amp; same_radar_configuration(candidate, radar_config_)) {
+                        start_skipped_for_live_stream = true;
+                        RCLCPP_INFO(get_logger(), &quot;Radar frames are already flowing; skipping duplicate sensorStart&quot;);
+                    } else if (stream_is_live) {
+                        throw std::runtime_error(
+                            &quot;已检测到实时雷达帧；为避免固件重复启动异常，请先停止当前流或复位雷达后再修改配置。&quot;);
+                    } else {
+                        if (radar_cli_faulted_.load(std::memory_order_relaxed)) {
+                            RCLCPP_INFO(get_logger(), &quot;Probing the radar CLI before retrying a failed start&quot;);
+                            (void)radar_controller_-&gt;probe();
+                            radar_cli_faulted_.store(false, std::memory_order_relaxed);
+                        }
+                        const bool resume_existing =
+                            radar_configuration_observed_.load(std::memory_order_relaxed) &amp;&amp;
+                            same_radar_configuration(candidate, radar_config_);
+                        RCLCPP_INFO(get_logger(), resume_existing
+                            ? &quot;Resuming stopped radar with sensorStart 0; retaining its configuration&quot;
+                            : &quot;Applying front-end radar parameters and starting the sensor&quot;);
+                        serial_command_attempted = true;
+                        const bool transport_lost = radar_transport_context_lost_.load(std::memory_order_relaxed);
+                        const auto reply = transport_lost
+                            ? radar_controller_-&gt;recover_after_transport_loss(candidate)
+                            : (resume_existing ? radar_controller_-&gt;resume() : radar_controller_-&gt;start(candidate));
+                        radar_transport_context_lost_.store(false, std::memory_order_relaxed);
+                        RCLCPP_INFO(get_logger(), &quot;Radar start confirmed: %s&quot;, reply.c_str());
+                        reset_gateway_on_next_frame_.store(true, std::memory_order_relaxed);
+                    }
+                } else {
+                    serial_command_attempted = true;
+                    const auto reply = radar_controller_-&gt;stop();
+                    last_frame_monotonic_ns_.store(0, std::memory_order_relaxed);
+                    reset_gateway_on_next_frame_.store(true, std::memory_order_relaxed);
+                    RCLCPP_INFO(get_logger(), &quot;Radar stop confirmed: %s&quot;, reply.c_str());
+                }
+            } else if (configuration_changed &amp;&amp; radar_transmit_enabled_) {
+                const auto reply = radar_controller_-&gt;start(candidate);
+                RCLCPP_INFO(get_logger(), &quot;Radar parameters updated: %s&quot;, reply.c_str());
+                reset_gateway_on_next_frame_.store(true, std::memory_order_relaxed);
+            }
+        } catch (const std::exception&amp; error) {
+            if (serial_command_attempted) radar_cli_faulted_.store(true, std::memory_order_relaxed);
+            result.successful = false;
+            result.reason = error.what();
+            RCLCPP_ERROR(get_logger(), &quot;Radar control request failed: %s&quot;, error.what());
+            return result;
+        }
+        radar_config_ = candidate;
+        if (transmit_was_requested) radar_transmit_enabled_ = transmit_requested;
+        result.successful = true;
+        result.reason = transmit_was_requested
+            ? (transmit_requested
+                ? (start_skipped_for_live_stream ? &quot;检测到实时雷达帧，已跳过重复配置并保持数据流。&quot; : &quot;雷达配置已确认并开始发射。&quot;)
+                : &quot;雷达已停止发射。&quot;)
+            : &quot;参数已更新。&quot;;
+        return result;
+    }
+</code></pre></div>
+
+<h2>5. 发布原始帧与生命体征</h2>
+<p>原始帧把短生命周期的 packet view 拷进 <code>uint8[]</code>，否则回调返回后指针会失效。生命体征字段与消息定义一一对应；运动被检测到时，心率/呼吸有效位被清掉，质量分被压到不超过 25。</p>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">publish_raw_frame()</span></div><pre><code>    /** 发布原始完整雷达包；拷贝仅用于跨出解码回调生命周期。 */
+    void publish_raw_frame(const iwr::RadarFrameView&amp; frame, const rclcpp::Time&amp; stamp) {
+        iwr_msgs::msg::RadarFrame message;
+        message.header.stamp = stamp;
+        message.header.frame_id = frame_id_;
+        message.radar_frame_id = frame.frame_id;
+        message.sensor_cycles = frame.sensor_cycles;
+        message.sequence_gap = frame.sequence_gap;
+        message.sample_rate_hz = frame.sample_rate_hz;
+        message.packet.resize(frame.packet.size());
+        for (std::size_t index = 0; index &lt; frame.packet.size(); ++index)
+            message.packet[index] = std::to_integer&lt;uint8_t&gt;(frame.packet[index]);
+        raw_frames_pub_-&gt;publish(std::move(message));
+    }
+</code></pre></div>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">publish_vitals()</span></div><pre><code>    /** 发布算法结果、有效标志和质量诊断字段。 */
+    void publish_vitals(const iwr::VitalResult&amp; result, const rclcpp::Time&amp; stamp) {
+        iwr_msgs::msg::VitalSigns message;
+        const bool motion_detected = result.scene_decision.present &amp;&amp;
+            result.scene_decision.motion;
+        message.header.stamp = stamp;
+        message.header.frame_id = frame_id_;
+        message.radar_frame_id = result.frame_id;
+        message.target_id = result.target_id;
+        message.range_valid = result.range_m.has_value() &amp;&amp; std::isfinite(*result.range_m) &amp;&amp; *result.range_m &gt; 0.0;
+        message.range_m = result.range_m.value_or(0.0);
+        message.azimuth_valid = message.range_valid &amp;&amp; result.azimuth_deg.has_value() &amp;&amp; std::isfinite(*result.azimuth_deg);
+        message.azimuth_deg = result.azimuth_deg.value_or(0.0);
+        message.state = iwr::state_name(result.state);
+        message.motion_detected = motion_detected;
+        message.heart_rate_valid = !motion_detected &amp;&amp; result.hr_bpm.has_value();
+        message.heart_rate_bpm = message.heart_rate_valid ? *result.hr_bpm : 0.0;
+        message.heart_rate_confidence = motion_detected ? 0.0 : result.hr_confidence;
+        message.breathing_rate_valid = !motion_detected &amp;&amp; result.rr_bpm.has_value();
+        message.breathing_rate_bpm = message.breathing_rate_valid ? *result.rr_bpm : 0.0;
+        message.breathing_rate_confidence = motion_detected ? 0.0 : result.rr_confidence;
+        message.signal_quality_score = static_cast&lt;uint8_t&gt;(std::clamp(
+            motion_detected ? std::min(result.signal_quality_score, 25) :
+            result.signal_quality_score, 0, 100));
+        message.signal_quality_label = motion_detected ? &quot;运动干扰&quot; : result.signal_quality_label;
+        message.signal_quality_reason = motion_detected ?
+            &quot;主机场景算法检测到运动&quot; : result.signal_quality_reason;
+        message.heart_rate_held = !motion_detected &amp;&amp; result.hr_held;
+        message.breathing_rate_held = !motion_detected &amp;&amp; result.rr_held;
+        message.phase_coherence = result.phase_coherence;
+        message.chest_roi_confidence = result.chest_roi_confidence;
+        message.scene_presence_score = result.scene_presence_score;
+        message.sequence_gap = result.sequence_gap;
+        message.chest_motion_valid = result.phase_sample.valid &amp;&amp;
+            result.phase_sample.displacement_mm.has_value() &amp;&amp;
+            std::isfinite(*result.phase_sample.displacement_mm);
+        message.chest_motion_mm = message.chest_motion_valid
+            ? *result.phase_sample.displacement_mm : 0.0;
+        message.breathing_estimator_reason = result.single_phase_estimate.rr_reason;
+        message.breathing_valid_ratio = result.single_phase_estimate.rr_valid_ratio;
+        message.breathing_snr = result.single_phase_estimate.rr_snr;
+        message.breathing_sample_valid = result.breathing_sample_valid;
+        vitals_pub_-&gt;publish(std::move(message));
+    }
+</code></pre></div>
+
+<h2>6. 消息定义原文</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">VitalSigns.msg</span></div><pre><code># Heart/breathing estimates and quality state computed for one radar frame.
+std_msgs/Header header
+uint32 radar_frame_id
+uint32 target_id
+bool range_valid
+float64 range_m
+bool azimuth_valid
+float64 azimuth_deg
+string state
+# 场景算法本帧已检测到体动；早于状态机确认的 MOTION 状态。
+bool motion_detected
+bool heart_rate_valid
+float64 heart_rate_bpm
+float64 heart_rate_confidence
+bool breathing_rate_valid
+float64 breathing_rate_bpm
+float64 breathing_rate_confidence
+uint8 signal_quality_score
+string signal_quality_label
+string signal_quality_reason
+bool heart_rate_held
+bool breathing_rate_held
+float64 phase_coherence
+float64 chest_roi_confidence
+float64 scene_presence_score
+uint32 sequence_gap
+bool chest_motion_valid
+float64 chest_motion_mm
+string breathing_estimator_reason
+float64 breathing_valid_ratio
+float64 breathing_snr
+bool breathing_sample_valid
+</code></pre></div>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">RadarFrame.msg</span></div><pre><code># Full live TI radar frame, copied from the decoder&#x27;s short-lived packet view.
+std_msgs/Header header
+uint32 radar_frame_id
+uint32 sensor_cycles
+uint32 sequence_gap
+float32 sample_rate_hz
+uint8[] packet
+</code></pre></div>
+
+<h2>7. systemd 如何把节点和桥接拉起来</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">configs/iwr-radar-ros2.service（全文）</span></div><pre><code>[Unit]
+Description=IWR C++ radar receiver and ROS 2 topics
+After=systemd-udevd.service network.target iwr-rosbridge.service
+After=iwr-radar-configure.service
+Requires=iwr-rosbridge.service
+Conflicts=iwr-radar-direct.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=root
+Environment=HOME=/root
+Environment=ROS_LOG_DIR=/tmp/iwr-ros-logs
+WorkingDirectory=/opt/iwr/ros2_ws
+ExecStartPre=/usr/bin/mkdir -p /tmp/iwr-ros-logs
+ExecStart=/bin/bash -lc &#x27;source /opt/ros/humble/setup.bash &amp;&amp; source /opt/iwr/ros2_ws/install/setup.bash &amp;&amp; exec ros2 launch iwr_ros2 iwr_radar.launch.py&#x27;
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+</code></pre></div>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">configs/iwr-rosbridge.service（全文）</span></div><pre><code>[Unit]
+Description=IWR ROS 2 WebSocket bridge for TogetheROS radar page
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Environment=HOME=/root
+Environment=ROS_LOG_DIR=/tmp/iwr-ros-logs
+WorkingDirectory=/opt/tros/humble
+ExecStartPre=/usr/bin/mkdir -p /tmp/iwr-ros-logs
+ExecStart=/bin/bash -lc &#x27;source /opt/ros/humble/setup.bash &amp;&amp; source /opt/iwr/ros2_ws/install/setup.bash &amp;&amp; exec ros2 launch rosbridge_server rosbridge_websocket_launch.xml address:=0.0.0.0 port:=9090 call_services_in_new_thread:=true default_call_service_timeout:=15.0&#x27;
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+</code></pre></div>
+
+<p>注意仓库这份 rosbridge 单元里，<code>default_call_service_timeout</code> 是 15.0 秒，且 <code>call_services_in_new_thread:=true</code>。2026-11-02 的热恢复修复目录 <code>.device-ssh/hot-restart-fix/iwr-rosbridge.service</code> 把超时写成了 5.0 秒。现场要以板上 <code>systemctl cat iwr-rosbridge.service</code> 为准；重新跑当前仓库安装脚本会装上 15.0 这一份。</p>
+<h2>8. 页面怎样订阅、怎样调服务</h2>
+<p>文件：<code>cpp_version/cpp_refactor/web/iwr/app.js</code>。它不用 roslib 对象模型，而是自己打开 WebSocket，发送 rosbridge 的 JSON 操作（<code>op: subscribe</code>、<code>op</code> 调用服务）。地址用当前页面的主机名和协议推断，可用查询参数覆盖。</p>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">web/iwr/app.js · 地址、订阅与参数服务（摘录）</span></div><pre><code>(() =&gt; {
+  &#x27;use strict&#x27;;
+  if (new URLSearchParams(window.location.search).get(&#x27;embed&#x27;) === &#x27;1&#x27;) {
+    document.body.classList.add(&#x27;embed-mode&#x27;);
+  }
+  const $ = (id) =&gt; document.getElementById(id);
+  const {t, setText} = window.IwrI18n;
+  const socketUrl = () =&gt; {
+    const configured = new URLSearchParams(window.location.search).get(&#x27;rosbridge&#x27;);
+    if (configured) return `${location.protocol === &#x27;https:&#x27; ? &#x27;wss:&#x27; : &#x27;ws:&#x27;}//${configured}`;
+    const port = new URLSearchParams(window.location.search).get(&#x27;rosbridge_port&#x27;) || &#x27;9090&#x27;;
+    return `${location.protocol === &#x27;https:&#x27; ? &#x27;wss:&#x27; : &#x27;ws:&#x27;}//${location.hostname}:${port}`;
+  };
+  const topics = [
+    [&#x27;/iwr/vitals&#x27;, &#x27;iwr_msgs/msg/VitalSigns&#x27;],
+    [&#x27;/iwr/raw_frames&#x27;, &#x27;iwr_msgs/msg/RadarFrame&#x27;],
+  ];
+  const state = {
+    socket: null, retries: 0, connectedAt: 0, lastMessageAt: 0, frameCount: 0, rawFrameCount: 0,
+    rawFrameTimes: [], latestVitals: null, latestVitalsAt: 0,
+    breath: [], heart: [],
+    breathWave: [], heartWave: [], quality: [], qualityMedian: [], qualityTrend: [], range: [], capture: null,
+    waveRanges: {breath: null, heart: null}, radarClock: null,
+    pendingServices: new Map(), serviceCounter: 0,
+    manualDisconnect: false, reconnectTimer: null, recoveryTimer: null,
+
+    if (state.socket &amp;&amp; (state.socket.readyState === WebSocket.OPEN || state.socket.readyState === WebSocket.CONNECTING)) return;
+    clearConnectionTimers();
+    setText($(&#x27;connection-toggle&#x27;), &#x27;断开连接&#x27;);
+    setText($(&#x27;connection-state&#x27;), &#x27;连接 ROS 2 数据桥接…&#x27;);
+    const ws = new WebSocket(socketUrl());
+    state.socket = ws;
+    ws.onopen = () =&gt; {
+      if (state.socket !== ws || state.manualDisconnect) return;
+      state.retries = 0;
+      state.connectedAt = Date.now();
+      $(&#x27;connection-dot&#x27;).className = &#x27;dot connected&#x27;;
+      setText($(&#x27;connection-state&#x27;), &#x27;桥接已连接，等待雷达首帧&#x27;);
+      // 雷达按 50 ms 发帧；同值限速会因调度抖动漏掉生命体征消息。
+      topics.forEach(([topic, type]) =&gt; ws.send(JSON.stringify({op: &#x27;subscribe&#x27;, topic, type, queue_length: 1, throttle_rate: 0})));
+      $(&#x27;radar-start&#x27;).disabled = false;
+      $(&#x27;radar-stop&#x27;).disabled = false;
+      setText($(&#x27;radar-control-state&#x27;), &#x27;控制服务已连接&#x27;);
+      const recover = state.recoverOnConnect;
+      state.recoverOnConnect = false;
+      state.controlReady = false;
+      loadRadarParameters().then(() =&gt; {
+        if (state.socket !== ws || state.manualDisconnect) return;
+        state.controlReady = true;
+        if (recover) return recoverRadar(ws);
+        syncRadarView();
+      });
+    };
+    ws.onmessage = (event) =&gt; {
+      if (state.socket !== ws || state.manualDisconnect) return;
+      state.lastMessageAt = Date.now();
+      $(&#x27;connection-dot&#x27;).className = &#x27;dot connected&#x27;;
+      try {
+        const message = JSON.parse(event.data);
+        if (message.op === &#x27;service_response&#x27;) { resolveService(message); return; }
+        if (message.topic === &#x27;/iwr/vitals&#x27;) onVitals(message.msg);
+        else if (message.topic === &#x27;/iwr/raw_frames&#x27;) onRawFrame(message.msg);
+      } catch (error) { setText($(&#x27;connection-state&#x27;), `数据解码错误：${error.message}`); }
+    };
+    ws.onerror = () =&gt; {
+
+  function callService(service, args, timeoutMs = 15000) {
+    const ws = state.socket;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return Promise.reject(new Error(&#x27;ROS 2 数据桥接未连接&#x27;));
+    const id = `iwr-service-${Date.now()}-${++state.serviceCounter}`;
+    return new Promise((resolve, reject) =&gt; {
+      const timer = window.setTimeout(() =&gt; {
+        state.pendingServices.delete(id);
+        reject(new Error(&#x27;控制服务等待超时&#x27;));
+      }, timeoutMs);
+      state.pendingServices.set(id, {resolve, reject, timer});
+      ws.send(JSON.stringify({op: &#x27;call_service&#x27;, service, args, id}));
+    });
+  }
+
+  function resolveService(message) {
+    const pending = state.pendingServices.get(message.id);
+    if (!pending) return;
+    window.clearTimeout(pending.timer);
+    state.pendingServices.delete(message.id);
+    if (message.result === false) pending.reject(new Error(message.values?.message || &#x27;ROS 2 服务调用失败&#x27;));
+
+  async function loadRadarParameters() {
+    const names = [&#x27;radar_start_frequency_ghz&#x27;, &#x27;radar_frequency_slope_mhz_us&#x27;, &#x27;radar_range_start_m&#x27;, &#x27;radar_range_end_m&#x27;, &#x27;radar_frame_period_ms&#x27;, &#x27;radar_vital_window_frames&#x27;, &#x27;radar_transmit_enabled&#x27;];
+    try {
+      const response = await callService(&#x27;/iwr_radar_node/get_parameters&#x27;, {names});
+      const values = Array.isArray(response.values) ? response.values
+        : (Array.isArray(response.values?.values) ? response.values.values : []);
+      const ids = [&#x27;radar-frequency&#x27;, &#x27;radar-slope&#x27;, &#x27;radar-range-start&#x27;, &#x27;radar-range-end&#x27;, &#x27;radar-period&#x27;, &#x27;radar-window&#x27;];
+      values.forEach((value, index) =&gt; { if (ids[index] &amp;&amp; parameterValue(value) !== undefined) $(ids[index]).value = String(parameterValue(value)); });
+      updateWavelength();
+      const transmitting = parameterValue(values[6]);
+      if (typeof transmitting === &#x27;boolean&#x27;) {
+        setText($(&#x27;radar-control-state&#x27;), transmitting ? &#x27;C++ 发射运行中&#x27; : &#x27;C++ 发射已停止&#x27;);
+</code></pre></div>
+
+<p>床位页 <code>bed.js</code> 同样连 9090，但多订了 <code>/iwr/targets</code>（throttle_rate 50）。它没有在摘录里调用参数服务；启停按钮由 <code>radar-quick-controls.js</code> 等脚本共享。</p>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">web/iwr/bed.js · rosbridgeUrl 与订阅</span></div><pre><code>  /** 构造随访问地址动态变化的本机 rosbridge WebSocket 地址。 */
+  function rosbridgeUrl() {
+    const params = new URLSearchParams(location.search);
+    const configured = params.get(&#x27;rosbridge&#x27;);
+    if (configured) return `${location.protocol === &#x27;https:&#x27; ? &#x27;wss:&#x27; : &#x27;ws:&#x27;}//${configured}`;
+    const port = params.get(&#x27;rosbridge_port&#x27;) || &#x27;9090&#x27;;
+    return `${location.protocol === &#x27;https:&#x27; ? &#x27;wss:&#x27; : &#x27;ws:&#x27;}//${location.hostname}:${port}`;
+  }
+
+  /** 建立 rosbridge 连接并订阅雷达生命体征、原始帧与目标主题。 */
+  function connect() {
+    if (state.socket &amp;&amp; [WebSocket.OPEN, WebSocket.CONNECTING].includes(state.socket.readyState)) return;
+    setConnection(&#x27;connecting&#x27;);
+    let socket;
+    try { socket = new WebSocket(rosbridgeUrl()); } catch (_) { scheduleReconnect(); return; }
+    state.socket = socket;
+    socket.onopen = () =&gt; {
+      state.retry = 0;
+      // 生命体征与原始帧均按雷达实时频率接收，避免 50 ms 限速丢样。
+      socket.send(JSON.stringify({op: &#x27;subscribe&#x27;, topic: &#x27;/iwr/vitals&#x27;, type: &#x27;iwr_msgs/msg/VitalSigns&#x27;, queue_length: 1, throttle_rate: 0}));
+      socket.send(JSON.stringify({op: &#x27;subscribe&#x27;, topic: &#x27;/iwr/raw_frames&#x27;, type: &#x27;iwr_msgs/msg/RadarFrame&#x27;, queue_length: 1, throttle_rate: 0}));
+      socket.send(JSON.stringify({op: &#x27;subscribe&#x27;, topic: &#x27;/iwr/targets&#x27;, type: &#x27;iwr_msgs/msg/RadarTargets&#x27;, queue_length: 1, throttle_rate: 50}));
+      setConnection(&#x27;connected&#x27;);
+</code></pre></div>
+
+<h2>9. 相机链入口：universal.launch.py 如何搭节点</h2>
+<p>工作流最终执行的就是这个文件。下面两段分别是 JPEG/H.264 编码器的创建方式，以及 <code>_universal_launch</code> 的组装顺序。</p>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">universal.launch.py · _build_mipi / _build_codec（摘录）</span></div><pre><code>def _build_mipi(params: Dict[str, Any], width: int, height: int) -&gt; Optional[Any]:
+    &quot;&quot;&quot;MIPI NV12 shared_mem at ``image_size``.&quot;&quot;&quot;
+    device = str(params.get(&quot;mipi_video_device&quot;) or &quot;F37&quot;)
+    return _include_or_skip(
+        &quot;mipi_cam&quot;,
+        &quot;launch/mipi_cam.launch.py&quot;,
+        (
+            (&quot;mipi_image_width&quot;, str(width)),
+            (&quot;mipi_image_height&quot;, str(height)),
+            (&quot;mipi_io_method&quot;, &quot;shared_mem&quot;),
+            (&quot;mipi_video_device&quot;, device),
+        ),
+    )
+
+
+def _build_codec(
+    *,
+    channel: str,
+    out_format: str,
+    pub_topic: str,
+    out_fps: str,
+) -&gt; Optional[Any]:
+    &quot;&quot;&quot;Independent encoders; shared-memory setup runs once in the parent launch.&quot;&quot;&quot;
+    try:
+        get_package_share_directory(&quot;hobot_codec&quot;)
+    except PackageNotFoundError:
+        print(f&quot;[euro_expo_2026] hobot_codec not installed; skip {out_format} encoder&quot;)
+        return None
+    # The stock encode launch fixes both instances to &#x27;hobot_codec_encoder&#x27;.
+    # Its parameter client can then read the other encoder&#x27;s configuration.
+    # Use distinct ROS names and concrete per-process parameters, also avoiding
+    # shared codec_* launch arguments leaking between included launch files.
+    return Node(
+        package=&quot;hobot_codec&quot;,
+        executable=&quot;hobot_codec_republish&quot;,
+        name=f&quot;pose_{out_format}_encoder&quot;,
+        output=&quot;screen&quot;,
+        parameters=[{
+            &quot;channel&quot;: int(channel),
+            &quot;in_format&quot;: &quot;nv12&quot;,
+            &quot;in_mode&quot;: &quot;shared_mem&quot;,
+            &quot;out_format&quot;: out_format,
+            &quot;out_mode&quot;: &quot;ros&quot;,
+            &quot;sub_topic&quot;: &quot;/hbmem_img&quot;,
+            &quot;pub_topic&quot;: pub_topic,
+            &quot;input_framerate&quot;: 30,
+            &quot;output_framerate&quot;: int(out_fps),
+            &quot;enc_qp&quot;: 10.0,
+            &quot;jpg_quality&quot;: 60.0,
+            &quot;dump_output&quot;: False,
+        }],
+        arguments=[&quot;--ros-args&quot;, &quot;--log-level&quot;, &quot;warn&quot;],
+    )
+
+
+def _build_body(width: int, height: int) -&gt; Node:
+    &quot;&quot;&quot;mono2d body keypoints (no stock websocket).&quot;&quot;&quot;
+    return Node(
+        package=&quot;mono2d_body_detection&quot;,
+        executable=&quot;mono2d_body_detection&quot;,
+        output=&quot;screen&quot;,
+        parameters=[{
+            &quot;ai_msg_pub_topic_name&quot;: &quot;/hobot_mono2d_body_detection&quot;,
+            &quot;sharedmem_img_topic_name&quot;: &quot;/hbmem_img&quot;,
+</code></pre></div>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">universal.launch.py · _universal_launch()</span></div><pre><code>def _universal_launch(context: Any) -&gt; List[Any]:
+    &quot;&quot;&quot;Start camera stack then eval + HUD.&quot;&quot;&quot;
+    params = _get_launch_params_from_context(context)
+    width, height = parse_image_size(params.get(&quot;image_size&quot;))
+    actions: List[Any] = []
+    if params.get(&quot;ld_preload_gomp&quot;):
+        libgomp = &quot;/usr/lib/aarch64-linux-gnu/libgomp.so.1&quot;
+        if os.path.isfile(libgomp):
+            existing = os.environ.get(&quot;LD_PRELOAD&quot;, &quot;&quot;)
+            value = f&quot;{libgomp}:{existing}&quot; if existing else libgomp
+            actions.append(SetEnvironmentVariable(&quot;LD_PRELOAD&quot;, value))
+    for builder in (
+        lambda: _build_mipi(params, width, height),
+        lambda: _include_or_skip(&quot;hobot_shm&quot;, &quot;launch/hobot_shm.launch.py&quot;, ()),
+        lambda: _build_codec(
+            channel=&quot;1&quot;,
+            out_format=&quot;jpeg&quot;,
+            pub_topic=&quot;/image_raw/compressed&quot;,
+            out_fps=&quot;-1&quot;,
+        ),
+        lambda: _build_codec(
+            channel=&quot;2&quot;,
+            out_format=&quot;h264&quot;,
+            pub_topic=&quot;/img_h264&quot;,
+            out_fps=&quot;30&quot;,
+        ),
+        lambda: _build_body(width, height),
+        lambda: _build_reference_body(width, height),
+    ):
+        node = builder()
+        if node is not None:
+            actions.append(node)
+    if params.get(&quot;enable_qrcode&quot;, True):
+        qr = _build_qrcode(width, height)
+        if qr is not None:
+            actions.append(qr)
+    actions.append(_build_bytetrack())
+    actions.append(
+        Node(
+            package=&quot;euro_expo_2026&quot;,
+            executable=&quot;pose_matching_node.py&quot;,
+            name=&quot;euro_expo_2026&quot;,
+            emulate_tty=True,
+            output=&quot;screen&quot;,
+            parameters=[pose_ros_params(params)],
+        )
+    )
+    ws = _build_websocket(params)
+    if ws is not None:
+        actions.append(ws)
+    tts = _build_tts(params)
+    if tts is not None:
+        actions.append(tts)
+    return actions
+</code></pre></div>
+
+<p>评估节点的入口在 <code>setup.py</code> 里注册为 <code>pose_matching_node.py = euro_expo_2026.pose_matching_node:main</code>。文件很长（约 13 万字节），完整逻辑不在本页展开；订阅与发布清单见「消息与话题全表」。Python 节点改完仍需 colcon 再装一次这个包，HUD / overlay 的 C++ 改动要编 <code>euro_expo_2026_websocket</code>。</p>
+
+      <div class="footer-nav">
+<a href="messages.html"><span class="dir">上一页</span>消息与话题全表</a>
+<a href="web.html"><span class="dir">下一页</span>网页与 rosbridge</a>
+</div>
+
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 本套 ROS 讲解以仓库源码与部署脚本为准</p>
+    </main>
+  </div>
+</body>
+</html>

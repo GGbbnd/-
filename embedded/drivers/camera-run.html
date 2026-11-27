@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>拉起出图与排错 · 嵌吧！兄弟</title>
+  <link rel="stylesheet" href="../../assets/site.css?v=20261116a" />
+</head>
+<body>
+    <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="请回首页用 ⌘K 搜索">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>嵌入式知识</h4>
+      <nav>
+        <a href="../../embedded/index.html">总览</a>
+      </nav>
+      <h4>模块应用</h4>
+      <nav>
+        <a href="../../embedded/apps/index.html">模块应用总览</a>
+        <a href="../../embedded/apps/ros.html">ROS 基础知识</a>
+        <a href="../../embedded/apps/ros-nav.html" class="branch">导航包</a>
+        <a href="../../embedded/apps/ros-nav-tf.html" class="branch branch2">把车接进 TF</a>
+        <a href="../../embedded/apps/ros-nav-map.html" class="branch branch2">建图与地图文件</a>
+        <a href="../../embedded/apps/ros-nav-run.html" class="branch branch2">拉起导航与排错</a>
+        <a href="../../embedded/apps/ros-nav-sim.html" class="branch branch2">用虚拟车学习</a>
+        <a href="../../embedded/apps/ros-nav-control.html" class="branch branch2">规划与运控</a>
+        <a href="../../embedded/apps/ros-nav-arch.html" class="branch branch2">小车本体架构</a>
+        <a href="../../embedded/apps/qt.html">Qt</a>
+        <a href="../../embedded/apps/av.html">音视频知识</a>
+        <a href="../../embedded/apps/yolo.html">YOLO 相关</a>
+      </nav>
+      <h4>驱动</h4>
+      <nav>
+        <a href="../../embedded/drivers/index.html">驱动总览</a>
+        <a href="../../embedded/drivers/wifi.html">WiFi 驱动</a>
+        <a href="../../embedded/drivers/bluetooth.html">蓝牙驱动</a>
+        <a href="../../embedded/drivers/camera.html" class="branch">摄像头驱动</a>
+        <a href="../../embedded/drivers/camera-dts.html" class="branch branch2">把 Sensor 写进设备树</a>
+        <a href="../../embedded/drivers/camera-sensor.html" class="branch branch2">Sensor 子设备驱动</a>
+        <a href="../../embedded/drivers/camera-run.html" class="branch branch2 active">拉起出图与排错</a>
+        <a href="../../embedded/drivers/imu.html">IMU 驱动</a>
+        <a href="../../embedded/drivers/display.html">屏幕驱动</a>
+      </nav>
+      <h4>ISP</h4>
+      <nav>
+        <a href="../../embedded/isp/index.html">ISP 总览</a>
+        <a href="../../embedded/isp/calibration.html">基础标定</a>
+        <a href="../../embedded/isp/pipeline.html">流程</a>
+        <a href="../../embedded/isp/algorithms.html">内部转换算法</a>
+      </nav>
+      <h4>电机控制</h4>
+      <nav>
+        <a href="../../embedded/motor/index.html">电机控制</a>
+      </nav>
+      <h4>分类</h4>
+      <nav>
+        <a href="../../index.html">嵌吧！兄弟首页</a>
+        <a href="../../embedded/index.html">嵌入式知识</a>
+        <a href="../../projects/index.html">项目</a>
+        <a href="../../mechanics/index.html">机械</a>
+        <a href="../../models/index.html">AI模型</a>
+      </nav>
+    </aside>
+    <main class="content content-map">
+      <div class="page-head">
+        <span class="badge">摄像头入门 3 / 3</span>
+        <h1>拉起出图与排错</h1>
+        <p>树和驱动都对上之后，用资料里出现过的命令把图拉起来。走不动时按实录清单查，而不是先改 ISP 算法。</p>
+      </div>
+      <p>入门路径：<a href="camera.html">总览</a> → <a href="camera-dts.html">把 Sensor 写进设备树</a> → <a href="camera-sensor.html">Sensor 子设备驱动</a> → <span class="path-now">拉起出图与排错</span></p>
+
+      <div class="learn-box">
+        <div class="learn-title">先定调</div>
+        <p>下面的命令都来自这份归档里的解析文档、固件指南、排错笔记或脚本。不同文档对 <code>/dev/video</code> 编号并不完全一致，上板后先用 <code>media-ctl</code> 和 <code>/sys/class/video4linux/*/name</code> 核对，不要把某一页的编号当成唯一标准。资料提到用户态 rkaiq 会消费 <code>isp-stats</code>、产出 <code>isp-params</code>，但没有给出一条可直接复制的 rkaiq 命令行，入门这页就不编一条。</p>
+      </div>
+
+      <div class="term-box" id="vocab">
+        <div class="learn-title">本页术语 · 读音与意思</div>
+        <p class="ipa-note">音标用国际音标（IPA <span class="ipa" lang="en-fonipa">/ˌaɪ piː ˈeɪ/</span>）。能当单词读的就按单词标，缩写若是逐字母读，就按字母标。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>术语</th><th>音标</th><th>意思</th></tr>
+            </thead>
+            <tbody>
+            <tr><td><code>V4L2</code> / <code>ioctl</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌviː fɔː ˈel tuː/；/ˈaɪɒktl/</span></td><td>用户态抓图和设格式都走这套接口，常用工具是 <code>v4l2-ctl</code>。</td></tr>
+            <tr><td><code>media controller</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈmiːdiə kənˈtrəʊlə/</span></td><td>查看整条拓扑。工具是 <code>media-ctl</code>。</td></tr>
+            <tr><td><code>stream</code> / <code>capture</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/striːm/；/ˈkæptʃə/</span></td><td>开流采集。命令里的 <code>--stream-mmap</code> 就是在做这件事。</td></tr>
+            <tr><td><code>CIF</code> / <code>ISP</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌsiː aɪ ˈef/；/ˌaɪ es ˈpiː/</span></td><td>CIF 原始节点出 RAW；ISP 节点出处理后的 YUV / NV12。</td></tr>
+            <tr><td><code>test pattern</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/test ˈpætən/</span></td><td>Sensor 内部测试图案，用来隔离前端感光和后端通路。</td></tr>
+            <tr><td><code>IOMMU</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌaɪ əʊ em ˈem juː/</span></td><td>DMA 地址映射。页错误时，常见结果是 0 字节帧。</td></tr>
+            <tr><td><code>sysfs</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈsɪsɛfs/</span></td><td>调试入口，例如 <code>rkcif_debug</code> 和 CIF 的 <code>fps</code> 节点。</td></tr>
+            <tr><td><code>format</code> / <code>RAW</code> / <code>Bayer</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈfɔːmæt/；/rɔː/；/ˈbeɪə/</span></td><td>格式不对会直接导致 DMA 写越界或 ISP 不认这一帧。</td></tr>
+            <tr><td><code>pipeline</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈpaɪplaɪn/</span></td><td>从 Sensor 到 <code>/dev/video</code> 的整条采集链路。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2 id="who">谁在收 MIPI，谁在填缓冲区</h2>
+      <p>开流之后，像素不经过用户态拷贝。MIPI CSI-2 控制器（<code>cif_mipi_csi2.c</code>）从 DPHY 收包；CIF 的采集驱动（<code>cif_capture.c</code>）把帧地址寄存器写成 VB2 缓冲区的 DMA 地址，由硬件 DMA 写入。若这条路还要进 ISP，sditf 会把预留的共享内存交给 ISP，ISP 的 DMA 写同一块物理内存，再从 <code>/dev/video5X</code> 这类节点把 NV12 交给用户态。</p>
+      <p>因此排错要先问两件事：DMA 有没有把数据写进内存（看 IRQ / SOF、帧地址、CIF 节点是否能 DQBUF 到非 0 字节）；下游认不认这一帧（看格式、缓冲区大小、IOMMU 有没有页错误）。</p>
+
+      <h2 id="nodes">节点编号怎么对</h2>
+      <p>固件指南和 0 字节分析对 ISP 节点是一致的，CIF 节点则略有出入。先把资料里出现过的对应关系放在一起，上板后再核对名字：</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>资料中的称呼</th><th>Sensor</th><th>ISP 节点</th><th>CIF RAW 节点</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>CAM0 / 指南里的 SC533 CAM0</td><td>SC533@0x32</td><td><code>/dev/video44</code></td><td>0 字节分析还写了 <code>/dev/video0</code></td></tr>
+            <tr><td>CAM1 / SC132 CAM1</td><td>SC132@0x33</td><td><code>/dev/video52</code></td><td><code>/dev/video11</code>（CIF 解析另用过 <code>video12</code> 作示例）</td></tr>
+            <tr><td>CAM2 或指南里的 SC533 CAM2</td><td>见下一行说明</td><td><code>/dev/video60</code></td><td>0 字节分析写 <code>/dev/video22</code></td></tr>
+            <tr><td>CAM3 / SC132 CAM3</td><td>SC132@0x31</td><td><code>/dev/video68</code></td><td><code>/dev/video33</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>0 字节分析把 SC533@0x32 称为 CAM2、把 SC533@0x30 称为 CAM4，和 dtsi 文件头的 CAM0 / CAM3 编号不同。以 I2C 地址和 <code>video*/name</code> 为准。CIF 层解析里的 <code>/dev/video12</code>、<code>/dev/video52</code> 是同一条 SC132 通路的示例编号，和固件指南的 <code>video11</code> 不是同一套列举，不要混在一条命令里各用一半。</p>
+
+      <h2 id="bringup">先看拓扑，再抓帧</h2>
+      <p>固件指南会先确认内核和设备树：<code>uname -a</code> 应看到 Linux 6.1；<code>cat /proc/device-tree/model</code> 应为 <code>Industio EVB1126B Mixed Camera Board</code>；再用 <code>dmesg | grep -i "camera\|sc132\|sc533\|isp"</code> 看有没有检测到芯片。之后再用下面这组命令——它们分别出自 CIF 层解析、测试图像说明和固件指南。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">资料里的查看与抓帧命令</span></div>
+        <pre><code><span class="comment"># 看 media 拓扑；实体名以实际打印为准</span>
+media-ctl -p -d /dev/media0
+media-ctl -p -d /dev/media0 | grep -iE "sc132gs|sc533|imx"
+
+<span class="comment"># 列出节点名字，核对本机的 CIF / ISP 设备号</span>
+ls /sys/class/video4linux/
+cat /sys/class/video4linux/video*/name | sort -u
+
+<span class="comment"># 看某个节点支持的格式，以及当前格式</span>
+v4l2-ctl -d /dev/video11 --list-formats-ext
+v4l2-ctl -d /dev/video44 --get-fmt-video
+
+<span class="comment"># 从 CIF 抓 SC132。0 字节分析用默认格式抓 3 帧；固件指南显式指定了 GREY</span>
+v4l2-ctl --device=/dev/video11 --stream-mmap --stream-count=3 --stream-to=/tmp/sc132_cam1.raw
+v4l2-ctl -d /dev/video11 --set-fmt-video=width=1080,height=1280,pixelformat=GREY --stream-mmap --stream-count=1 --stream-to=/tmp/cam1_grey.raw
+
+<span class="comment"># 从 CIF 抓另一路 SC132</span>
+v4l2-ctl --device=/dev/video33 --stream-mmap --stream-count=3 --stream-to=/tmp/sc132_cam3.raw
+
+<span class="comment"># 从 ISP 抓 SC533。指南写了 1920x1080 NV12；驱动默认模式是 2592x1944</span>
+<span class="comment"># 技能手册里有按 2592x1944 开流的写法，上板前先 --list-formats-ext</span>
+v4l2-ctl -d /dev/video44 --get-fmt-video
+v4l2-ctl -d /dev/video44 --set-fmt-video=width=1920,height=1080,pixelformat=NV12 --stream-mmap --stream-count=1 --stream-to=/tmp/cam0.nv12
+
+<span class="comment"># CIF 解析里用来验证 ISP 是否出帧的写法（节点号是该文档的示例）</span>
+v4l2-ctl -d /dev/video52 --stream-mmap --stream-count=30 --save-to=/tmp/isp.yuv</code></pre>
+      </div>
+      <div class="callout note"><span class="label">关于 media-ctl 里的实体名</span>
+        <p>CIF 层解析用过 <code>media-ctl --get-v4l2 '"sc132gs 2-0030":0'</code> 来看 mbus 格式。这是该文档里的示例写法。本树 dtsi 中 0x30 是 SC533，SC132 的地址是 0x33 和 0x31；调试日志里出现的是 <code>sc132gs 3-0033</code>、<code>sc533hgs 3-0032</code> 这种 <code>i2c 总线号-地址</code> 形式。请先用 <code>media-ctl -p</code> 复印真实实体名，不要直接套 <code>2-0030</code>。</p>
+      </div>
+
+      <h2 id="tpg">用测试图案隔离前后端</h2>
+      <p>测试图案是 Sensor 内部生成的固定图案，经 MIPI → CIF → ISP 送出，不依赖真实感光。控制项挂在 Sensor 的 subdev 上，不是 <code>/dev/videoX</code>。资料里的用法如下。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">测试图像（出自测试图像功能说明.md）</span></div>
+        <pre><code><span class="comment"># 找到 Sensor 对应的 /dev/v4l-subdevX，名字因板而异</span>
+for d in /dev/v4l-subdev*; do echo -n "$d: "; busybox cat /sys/class/video4linux/$(basename $d)/name; done
+v4l2-ctl -d /dev/v4l-subdev3 --list-ctrls | grep -A3 test_pattern
+
+<span class="comment"># 打开测试图案（菜单序号 1），再从 ISP 节点抓帧</span>
+v4l2-ctl -d /dev/v4l-subdev3 --set-ctrl=test_pattern=1
+v4l2-ctl -d /dev/video52 --stream-mmap --stream-count=10 --save-to=/tmp/tpg.yuv
+
+<span class="comment"># 看完后务必关掉，恢复真实感光</span>
+v4l2-ctl -d /dev/v4l-subdev3 --set-ctrl=test_pattern=0</code></pre>
+      </div>
+      <p>开 <code>test_pattern=1</code> 后再抓帧：如果出了固定图案，说明 MIPI / CIF / ISP / DMA 后端是通的，问题多半在镜头、曝光或前端感光；如果仍然无图、花屏或 0 字节，就转向后端的 lane、格式、IOMMU 和缓冲区。它是假图，不能用来评价真实成像，交付前一定要关掉再复测。</p>
+
+      <h2 id="debug">走不动时先查这些</h2>
+      <ol class="steps">
+        <li>
+          <strong>Sensor 有没有真正 probe 到</strong>
+          看 <code>dmesg | grep "Detected SC"</code>。正常会有 <code>sc132gs ... CHIP ID = 0x0132</code> 和 <code>sc533hgs ... chip_id=0xce6f</code>。<code>debug-iic4-zero-frame.md</code> 里，iic3 两路识别正常，iic4 两路却是 <code>Unexpected sensor id(0000), ret(-5)</code>，随后 <code>rkcif-mipi-lvds2/3: get remote terminal sensor failed</code>。能跟 I2C 总线说话，不等于已经认出芯片。
+        </li>
+        <li>
+          <strong>开流后有没有帧中断</strong>
+          资料里用 <code>echo 3 &gt; /sys/module/rkcif/parameters/rkcif_debug</code>（或 <code>insmod cif.ko rkcif_debug=3</code>），必要时再开 <code>debug_csi2=1</code>。没有任何 SOF / IRQ，优先查 MIPI lane、链路频率、MCLK，以及 Sensor 是否真的 <code>s_stream</code> 成功。
+        </li>
+        <li>
+          <strong>DQBUF 是不是 0 字节</strong>
+          这是 SC132 走 ISP 时的典型现象。日志里出现过 <code>rk_iommu ... Page fault at 0x00000000ff7e0000</code>，随后 <code>rkisp-vir1: rkisp_stream_stop ... timeout</code>。根因分析是：Sensor 已在出 MIPI，但 Y10 直通进 ISP 后缓冲区大小不匹配，DMA 写越界。短期方案：改走 CIF RAW 节点 <code>/dev/video11</code>、<code>/dev/video33</code>（笔记里各抓到 5,898,240 字节）。长期方案：把 <code>bus_fmt</code> 改为 <code>SBGGR10_1X10</code>。
+        </li>
+        <li>
+          <strong>先开测试图案，再判断前后端</strong>
+          后端通、前端不通，和整条链路都不通，处理方式完全不同。不要一上来就改 CIF 直通逻辑。
+        </li>
+        <li>
+          <strong>cam3 没有彩色时先对比两路是不是同一颗芯片</strong>
+          <code>debug-cam3-no-color.md</code> 里，cam0 和 cam3 都绑定了 <code>sc533hgs</code>，mode 都是 2592×1944、<code>code=0x3008</code>、2 lane、xvclk 27 MHz。驱动层没有看出格式差异，笔记把怀疑留在模组本体（彩色 / 黑白或 CFA）上，而不是先改设备树。这份笔记状态是 OPEN，没有最终结论。
+        </li>
+        <li>
+          <strong>应用层顺序</strong>
+          IOMMU 文档强调：先 <code>REQBUFS</code>，再把缓冲区 <code>QBUF</code> 入队，然后才 <code>STREAMON</code>。未申请缓冲区就开流，CIF 可能把无效地址写进帧寄存器，同样会触发页错误。
+        </li>
+      </ol>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">调试时常用的 sysfs / 日志</span></div>
+        <pre><code><span class="comment"># 打开 CIF 调试打印，看完再改回 0</span>
+echo 3 | sudo tee /sys/module/rkcif/parameters/rkcif_debug
+dmesg -w | grep -E "rkcif|csi2|iommu|0xff7e|sc132|sc533"
+
+<span class="comment"># 读当前帧率和寄存器调试节点（节点号换成你的 CIF 设备）</span>
+cat /sys/class/video4linux/video12/device/fps
+cat /sys/class/video4linux/video12/device/reg_dbg
+
+<span class="comment"># 固件指南里核对 FSYNC 是否打开；详细帧同步方案这一支先不展开</span>
+dmesg | grep "FSYNC trigger mode"</code></pre>
+      </div>
+
+      <h2 id="recorder">录制脚本怎么用，哪里不要照抄</h2>
+      <p><code>sc132_recorder/record_sc132.sh</code> 和 <code>run_all.sh</code> 用 ffmpeg 从 V4L2 读 NV12，再交给 <code>h264_rkmpp</code>。脚本里的设备和分辨率是写死的：</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">record_sc132.sh 里实际出现的命令</span></div>
+        <pre><code><span class="comment"># 脚本默认录 1800 秒，输出到 /tmp/recordings</span>
+DURATION=${1:-1800}
+declare -a CAMERAS=("/dev/video44" "/dev/video52" "/dev/video60" "/dev/video68")
+declare -a NAMES=("cam1" "cam2" "cam3" "cam4")
+
+<span class="comment"># 四路都按 SC132GS、1080x1280、nv12 来写，这和混搭树并不一致</span>
+ffmpeg -y \
+    -f v4l2 \
+    -input_format nv12 \
+    -video_size 1080x1280 \
+    -framerate 30 \
+    -i "$CAM" \
+    -c:v h264_rkmpp \
+    -b:v 4M \
+    -t "$DURATION" \
+    -f h264 \
+    "$OUT_FILE"</code></pre>
+      </div>
+      <p>这四个节点在固件指南里是 ISP 主通路，其中 video44 / video60 对应的是 SC533，默认模式是 2592×1944，不是 1080×1280 的 SC132。脚本本身可以说明「用户态曾经这样从 ISP 节点录 NV12」，但不能当作混搭方案的现成配方。要用它，先改设备和尺寸，并确认该节点真的在出 NV12。</p>
+
+      <h2 id="omit">资料里没有、因而这里不编的命令</h2>
+      <ul>
+        <li>没有现成的 <code>rkaiq</code> / <code>rk_aiq_uapi_sysctl_init</code> 命令行用法可抄。3A 闭环在架构上存在，入门抓图不依赖先把 rkaiq 跑起来。</li>
+        <li><code>i2cget</code> / <code>i2cset</code> 在 CIF 解析里被提到，但没有给出针对 SC132 / SC533 的具体读写示例，这里也不编寄存器访问命令。</li>
+        <li>通讯协议目录里另有一套 <code>v4l2-ctl ... pixelformat='BG10'</code> 的通用 MIPI 示例，分辨率是 2688×1520，不属于这棵 RV1126B 混搭树，不要拿来抓 SC132 / SC533。</li>
+      </ul>
+
+      <div class="callout tip"><span class="label">入门到这里就可以先停</span>
+        <p>能用 <code>media-ctl</code> 认出 Sensor，能在 CIF 或 ISP 节点上抓到非 0 字节的帧，并且会用测试图案判断前后端，入门就算跑通了。四路帧同步、AF / VCM、IQ 细调，等这条最小通路稳定后再看。</p>
+      </div>
+
+      <p><a href="camera-sensor.html">← 上一步：Sensor 子设备驱动</a> · <a href="camera.html">回到摄像头驱动总览</a></p>
+      <p class="site-foot">嵌吧！兄弟 · 嵌入式知识 · 项目 · 机械 · AI 模型 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

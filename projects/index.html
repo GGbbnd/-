@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>项目 · 知识库</title>
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../index.html">嵌吧！兄弟</a>
+      <a href="../embedded/index.html">嵌入式知识</a>
+      <a href="../projects/index.html" class="active">项目</a>
+      <a href="../mechanics/index.html">机械</a>
+      <a href="../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>项目</h4>
+      <nav>
+        <a href="index.html" class="active">项目总览</a>
+        <a href="person-leave/index.html">人物离开检测</a>
+        <a href="mmwave-radar/index.html">毫米波雷达</a>
+        <a href="mmwave-radar/ros/index.html">毫米波雷达 · ROS 讲解</a>
+      </nav>
+      <h4>快捷</h4>
+      <nav>
+        <a href="../platforms/index.html">平台</a>
+        <a href="../platforms/horizon/index.html">地平线 Horizon</a>
+        <a href="../topics/index.html">专题</a>
+        <a href="../index.html">知识库首页</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Projects</span>
+        <h1>项目</h1>
+        <p>项目是业务落地单元，必须声明依赖的<strong>平台</strong>，并可引用专题中的方法。新增业务只加项目页，不必改平台文档。</p>
+      </div>
+      <div class="callout note"><span class="label">两套栈不要混</span>
+        <p>人物离开检测在荣品 RV1126B 上走 Python + RKNN 网页服务，端口经 ADB 转发到本机 <code>8766</code>，不启动 ROS。毫米波雷达在地平线 RDK X3 上走 ROS 2 Humble + TogetheROS，相机链与雷达链并行。</p>
+      </div>
+      <div class="cards two">
+        <a class="card" href="person-leave/index.html">
+          <div class="icon">项</div>
+          <h3>人物离开检测</h3>
+          <p>端侧部署与优化。平台：RV1126B。不走 ROS。</p>
+          <div class="meta">已开通 →</div>
+        </a>
+        <a class="card" href="mmwave-radar/index.html">
+          <div class="icon">雷</div>
+          <h3>毫米波雷达</h3>
+          <p>平台：地平线 RDK X3。相机工作流 + IWR C++ 雷达 ROS 2 节点与 rosbridge 页面。</p>
+          <div class="meta">已开通 →</div>
+        </a>
+      </div>
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

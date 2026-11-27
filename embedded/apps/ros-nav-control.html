@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>规划与运控 · 嵌吧！兄弟</title>
+  <link rel="stylesheet" href="../../assets/site.css?v=20261116a" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="请回首页用 ⌘K 搜索">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>嵌入式知识</h4>
+      <nav>
+        <a href="../../embedded/index.html">总览</a>
+      </nav>
+      <h4>模块应用</h4>
+      <nav>
+        <a href="../../embedded/apps/index.html">模块应用总览</a>
+        <a href="../../embedded/apps/ros.html">ROS 基础知识</a>
+        <a href="../../embedded/apps/ros-nav.html" class="branch">导航包</a>
+        <a href="../../embedded/apps/ros-nav-tf.html" class="branch branch2">把车接进 TF</a>
+        <a href="../../embedded/apps/ros-nav-map.html" class="branch branch2">建图与地图文件</a>
+        <a href="../../embedded/apps/ros-nav-run.html" class="branch branch2">拉起导航与排错</a>
+        <a href="../../embedded/apps/ros-nav-sim.html" class="branch branch2">用虚拟车学习</a>
+        <a href="../../embedded/apps/ros-nav-control.html" class="branch branch2 active">规划与运控</a>
+        <a href="../../embedded/apps/ros-nav-arch.html" class="branch branch2">小车本体架构</a>
+        <a href="../../embedded/apps/qt.html">Qt</a>
+        <a href="../../embedded/apps/av.html">音视频知识</a>
+        <a href="../../embedded/apps/yolo.html">YOLO 相关</a>
+      </nav>
+      <h4>驱动</h4>
+      <nav>
+        <a href="../../embedded/drivers/index.html">驱动总览</a>
+        <a href="../../embedded/drivers/wifi.html">WiFi 驱动</a>
+        <a href="../../embedded/drivers/bluetooth.html">蓝牙驱动</a>
+        <a href="../../embedded/drivers/camera.html" class="branch">摄像头驱动</a>
+        <a href="../../embedded/drivers/camera-dts.html" class="branch branch2">把 Sensor 写进设备树</a>
+        <a href="../../embedded/drivers/camera-sensor.html" class="branch branch2">Sensor 子设备驱动</a>
+        <a href="../../embedded/drivers/camera-run.html" class="branch branch2">拉起出图与排错</a>
+        <a href="../../embedded/drivers/imu.html">IMU 驱动</a>
+        <a href="../../embedded/drivers/display.html">屏幕驱动</a>
+      </nav>
+      <h4>ISP</h4>
+      <nav>
+        <a href="../../embedded/isp/index.html">ISP 总览</a>
+        <a href="../../embedded/isp/calibration.html">基础标定</a>
+        <a href="../../embedded/isp/pipeline.html">流程</a>
+        <a href="../../embedded/isp/algorithms.html">内部转换算法</a>
+      </nav>
+      <h4>电机控制</h4>
+      <nav>
+        <a href="../../embedded/motor/index.html">电机控制</a>
+      </nav>
+      <h4>分类</h4>
+      <nav>
+        <a href="../../index.html">嵌吧！兄弟首页</a>
+        <a href="../../embedded/index.html">嵌入式知识</a>
+        <a href="../../projects/index.html">项目</a>
+        <a href="../../mechanics/index.html">机械</a>
+        <a href="../../models/index.html">AI模型</a>
+      </nav>
+    </aside>
+    <main class="content content-map">
+      <div class="page-head">
+        <span class="badge">Nav2 规划 / 运控</span>
+        <h1>规划与运控</h1>
+        <p>规划器（planner <span class="ipa" lang="en-fonipa">/ˈplænə/</span>）先在全局代价地图上算出一条路径（path <span class="ipa" lang="en-fonipa">/pɑːθ/</span>），控制器（controller <span class="ipa" lang="en-fonipa">/kənˈtrəʊlə/</span>）再在局部跟上，并算出速度。这一页按 WSL 里这套 Jazzy（<span class="ipa" lang="en-fonipa">/ˈdʒæzi/</span>）仿真实际在跑的默认栈来讲。</p>
+      </div>
+      <p>仿真学习：<a href="ros-nav.html">总览</a> → <a href="ros-nav-sim.html">用虚拟车学习</a> → <span class="path-now">规划与运控</span></p>
+
+      <div class="learn-box">
+        <div class="learn-title">先定调</div>
+        <p>「运控规划」不是把所有插件（plugin <span class="ipa" lang="en-fonipa">/ˈplʌɡɪn/</span>）过一遍，也不是一堂代价地图调参课。先看清楚默认栈里谁管全局路径、谁管局部运动、速度最后怎么到 <code>/cmd_vel</code>。电脑仿真是 Jazzy，知识库概念页是 Humble（<span class="ipa" lang="en-fonipa">/ˈhʌmbəl/</span>），接口是对得上的；不要把发行版混装在同一套 Ubuntu 24.04 里。</p>
+      </div>
+
+      <div class="term-box" id="vocab">
+        <div class="learn-title">本页术语 · 读音与意思</div>
+        <p class="ipa-note">音标用国际音标（IPA <span class="ipa" lang="en-fonipa">/ˌaɪ piː ˈeɪ/</span>）。能当单词读的就按单词标；缩写若是逐字母读，就按字母标。下面按英语里常见读法标注，方便对照着念。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>术语</th><th>音标</th><th>意思</th></tr>
+            </thead>
+            <tbody>
+            <tr><td><code>planner</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈplænə/</span></td><td>规划器。在全局代价地图上搜索一条从当前位置到目标的路径。</td></tr>
+            <tr><td><code>controller</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/kənˈtrəʊlə/</span></td><td>控制器，也就是运控。沿着路径算出当前这一拍的速度。</td></tr>
+            <tr><td><code>NavFn</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/næv ˈef en/</span></td><td>这套仿真默认的规划器插件。当前 <code>use_astar</code> 为假，走的是 Dijkstra 风格，不是 A*。</td></tr>
+            <tr><td><code>MPPI</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌem piː piː ˈaɪ/</span></td><td>这套仿真默认的控制器插件。它会采样一批轨迹，再选出合适的局部运动。</td></tr>
+            <tr><td><code>DiffDrive</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/dɪf draɪv/</span></td><td>差速运动模型。MPPI 按它来采样，Gazebo 里的底盘也按差速执行。</td></tr>
+            <tr><td><code>path</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/pɑːθ/</span></td><td>路径。规划器的输出，控制器跟踪的就是它。</td></tr>
+            <tr><td><code>costmap</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈkɒstmæp/</span></td><td>代价地图。全局一张给规划器，局部一张给控制器。</td></tr>
+            <tr><td><code>plugin</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈplʌɡɪn/</span></td><td>插件。规划器、控制器都可以换算法，入门先用默认。</td></tr>
+            <tr><td><code>smoother</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈsmuːðə/</span></td><td>平滑器。这里的 <code>velocity_smoother</code> 把速度再平滑一次，减少猛加减速。</td></tr>
+            <tr><td>collision monitor</td><td class="col-ipa">按两个英文单词读</td><td>碰撞监视。在平滑之后、发出 <code>/cmd_vel</code> 之前再看一圈安全。</td></tr>
+            <tr><td><code>NavigateToPose</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈnævɪɡeɪt tə pəʊz/</span></td><td>给导航栈的主要目标接口。RViz 里的 Nav2 Goal 发的就是它。</td></tr>
+            <tr><td><code>cmd_vel</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/kəˈmɑːnd vəˈlɒsəti/</span></td><td>最终发给仿真底盘的速度指令。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2 id="roles">规划器和控制器各管什么</h2>
+      <p><code>planner_server</code> 管全局。它在全局代价地图上做 <code>ComputePathToPose</code>：从车的当前位置到目标，给出一条全局路径。它要回答的是「整条路怎么走」，不是每一拍的油门。</p>
+      <p><code>controller_server</code> 管局部，也就是运控。插件名是 <code>FollowPath</code>：在局部代价地图上看近处障碍，跟踪规划器给出的那条路径，算出当前的线速度和角速度。这套仿真里，具体算法是 MPPI，它会采样一批候选轨迹，再选出合适的运动。</p>
+      <p>控制器算完还不能直接当最终指令。后面先经过 <code>velocity_smoother</code>，再经过 collision monitor（<code>collision_monitor</code>），最后才发出 <code>/cmd_vel</code>，交给 Gazebo（<span class="ipa" lang="en-fonipa">/ɡəˈzɑːbəʊ/</span>）里的差速模型 DiffDrive。</p>
+
+      <h2 id="default">这一套仿真的默认插件</h2>
+      <p>默认值来自已安装的 <code>/opt/ros/jazzy/share/nav2_bringup/params/nav2_params.yaml</code>。规划器一侧，名叫 <code>GridBased</code> 的插件是 <code>nav2_navfn_planner::NavfnPlanner</code>；<code>use_astar</code> 为 <code>false</code>，所以是 Dijkstra 风格的 NavFn，不是 A*。控制器一侧，名叫 <code>FollowPath</code> 的插件是 <code>nav2_mppi_controller::MPPIController</code>，运动模型 <code>motion_model</code> 是 <code>DiffDrive</code>。到位判据由 <code>general_goal_checker</code> 使用，类型是 <code>SimpleGoalChecker</code>。</p>
+      <p>总览页按 Humble 写过：常见控制器插件包括 DWB（<span class="ipa" lang="en-fonipa">/ˌdiː ˌdʌbəljuː ˈbiː/</span>）和 Regulated Pure Pursuit（RPP <span class="ipa" lang="en-fonipa">/ˌɑː piː ˈpiː/</span>）。那仍然对，它们是可以换上的插件。但这一套 Jazzy 官方仿真的默认控制器是 MPPI，不是 DWB。不要看到总览里写了 DWB，就以为当前窗口里跑的也是它。</p>
+
+      <h2 id="pipeline">从目标到 /cmd_vel 的链路</h2>
+      <p>在 RViz 里点 Navigation2 Goal，或用动作接口发一个目标，进来的都是 <code>NavigateToPose</code>。后面由行为树串起来：</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">从 NavigateToPose 到仿真车动起来</span></div>
+        <pre><code>动作 NavigateToPose
+        ↓
+行为树 bt_navigator
+        ↓
+规划器 planner_server：ComputePathToPose
+（在全局代价地图上算出一条全局路径）
+        ↓
+控制器 controller_server：FollowPath
+（在局部代价地图上跟踪路径，MPPI 采样轨迹）
+        ↓
+速度平滑 velocity_smoother
+        ↓
+碰撞监视 collision_monitor
+        ↓
+速度指令 /cmd_vel
+        ↓
+Gazebo 里的差速模型 DiffDrive</code></pre>
+      </div>
+      <p><code>collision_monitor</code> 的输入话题是 <code>cmd_vel_smoothed</code>，输出话题才是 <code>cmd_vel</code>。所以最终对外的速度名仍是 <code>/cmd_vel</code>。官方 bringup 里也还会启动 <code>route_server</code> 和 <code>docking_server</code>，入门先把它们放下，不是这条学习路径的必经段。</p>
+
+      <h2 id="numbers">入门时值得看的几个数字</h2>
+      <p>先记住这几个默认值，有助于判断「车该走多快、多近算到、车体按多大来避障」。它们都来自上面那份已核对的参数文件。下面按节点摘出，注释写在对应项的上一行，不是整份 yaml。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">nav2_params.yaml 里已核对的默认值（摘录）</span></div>
+        <pre><code><span class="comment"># 规划器服务器里，名叫 GridBased 的插件</span>
+plugin: nav2_navfn_planner::NavfnPlanner
+
+<span class="comment"># 关闭 A*，走 Dijkstra 风格的 NavFn</span>
+use_astar: false
+
+<span class="comment"># 规划容差，以及允许从未知区域穿过</span>
+tolerance: 0.5
+allow_unknown: true
+
+<span class="comment"># 规划器期望频率，单位是赫兹</span>
+expected_planner_frequency: 20.0
+
+<span class="comment"># 控制器服务器里，名叫 FollowPath 的插件</span>
+plugin: nav2_mppi_controller::MPPIController
+
+<span class="comment"># 差速运动模型</span>
+motion_model: DiffDrive
+
+<span class="comment"># 控制器频率，单位是赫兹</span>
+controller_frequency: 20.0
+
+<span class="comment"># 线速度上限、下限，以及角速度上限</span>
+vx_max: 0.5
+vx_min: -0.35
+wz_max: 1.9
+
+<span class="comment"># 到位判据，由 general_goal_checker（SimpleGoalChecker）使用</span>
+xy_goal_tolerance: 0.25
+yaw_goal_tolerance: 0.25
+
+<span class="comment"># 代价地图上的车体半径，按 TurtleBot3 尺度</span>
+robot_radius: 0.22
+
+<span class="comment"># 碰撞监视的输入是平滑后的速度，输出才是发给底盘的 /cmd_vel</span>
+cmd_vel_in_topic: cmd_vel_smoothed
+cmd_vel_out_topic: cmd_vel</code></pre>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>先看这个数</th><th>默认值</th><th>入门时怎么理解</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>vx_max</code></td><td>0.5</td><td>前进线速度上限。仿真车默认不会很快。</td></tr>
+            <tr><td><code>xy_goal_tolerance</code> / <code>yaw_goal_tolerance</code></td><td>0.25</td><td>位置和朝向离目标多近算到达。都是 0.25。</td></tr>
+            <tr><td><code>robot_radius</code></td><td>0.22</td><td>代价地图里把车近似成这个半径，对应 TurtleBot3 尺度。</td></tr>
+            <tr><td>规划 / 控制频率</td><td>20.0</td><td><code>expected_planner_frequency</code> 和 <code>controller_frequency</code> 都是 20 Hz。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="humble">和 Humble 页里 DWB、RPP 的关系</h2>
+      <p>总览和<a href="ros-nav-run.html">拉起导航与排错</a>按 Humble 讲概念时，把 DWB、RPP 写成常见控制器插件，把 NavFn、Smac、Theta* 写成常见规划器插件。这些名字作为可选项仍然成立。</p>
+      <p>当前这套官方仿真实际加载的是 NavFn + MPPI + DiffDrive。以后若要换算法，规划器一侧常见还有 Smac、Theta*，控制器一侧常见还有 DWB、RPP。现在只需要知道有这些选项，先不要换。</p>
+
+      <h2 id="stop">先不要调参的边界</h2>
+      <p>先在<a href="ros-nav-sim.html">虚拟车仿真</a>里，用默认参数走到一个目标。能走通，再谈换插件或改代价地图。不要一上来拧 <code>vx_max</code>、膨胀半径或把默认的 NavFn、MPPI 换掉。route_server 和 docking_server 这两个额外服务器，也先留着。</p>
+      <div class="callout tip"><span class="label">入门看到这里就可以先回去开车</span>
+        <p>记住分工（全局路径 / 局部运控）、默认插件（NavFn + MPPI）和这条到 <code>/cmd_vel</code> 的链路，就够把仿真里看到的现象对上号了。</p>
+      </div>
+
+      <p><a href="ros-nav-sim.html">← 上一页：用虚拟车学习</a> · <a href="ros-nav.html">回到导航包总览</a> · <a href="ros-nav-arch.html">下一页：小车本体架构 →</a></p>
+      <p class="site-foot">嵌吧！兄弟 · 嵌入式知识 · 项目 · 机械 · AI 模型 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

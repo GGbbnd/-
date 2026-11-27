@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>构建与部署 · 毫米波雷达 ROS · 知识库</title>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../../index.html">嵌吧！兄弟</a>
+      <a href="../../../embedded/index.html">嵌入式知识</a>
+      <a href="../../../projects/index.html" class="active">项目</a>
+      <a href="../../../mechanics/index.html">机械</a>
+      <a href="../../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>学习路径</h4>
+      <nav>
+        <a href="index.html">先看懂全貌</a>
+        <a href="environment.html">设备环境与参数</a>
+        <a href="camera.html">相机工作流</a>
+        <a href="radar.html">雷达 ROS 节点</a>
+        <a href="messages.html">消息与话题全表</a>
+        <a href="code.html">关键代码精读</a>
+        <a href="web.html">网页与 rosbridge</a>
+        <a href="deploy.html" class="active">构建与部署</a>
+        <a href="files.html">源码与板端文件全表</a>
+        <a href="debug.html">排错</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../index.html">项目 · 毫米波雷达</a>
+        <a href="../../../platforms/horizon/index.html">平台 · 地平线 X3</a>
+        <a href="../../../platforms/horizon/tros.html">TogetheROS / xros</a>
+        <a href="../../../platforms/horizon/environment.html">平台环境路径</a>
+        <a href="../../person-leave/index.html">人物离开（RV1126B，不走 ROS）</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Learn</span>
+        <h1>构建与部署</h1>
+        <p>增量安装保住相机工作流；清洁部署会备份后重建。交叉编译必须匹配这块 X3 的 Humble ABI。</p>
+        
+      </div>
+<div class="learn-box"><div class="learn-title">这一层在做什么</div>
+<p>部署分两条路，不要走错。板上已经有 TogetheROS 相机工作流（<code>saas_workflow.service</code> + :8000）时，用增量安装，且必须先准备好与这块 X3 Humble ABI 匹配的 AArch64 ROS 安装产物。新设备没有需要保留的相机服务时，才用清洁部署——它会把旧目录挪走再重建。</p>
+</div>
+
+<h2>路径 A：已有相机工作流的增量安装</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">根 README 推荐入口</span></div><pre><code>export IWR_X3_HOST=&#x27;root@&lt;设备主机名或地址&gt;&#x27;
+bash cpp_version/cpp_refactor/scripts/install_existing_togethe_ros.sh
+</code></pre></div>
+
+<p>前置条件（脚本会检查）：</p>
+<ul>
+  <li>能在 <code>/opt</code> 下找到 <code>…/euro_expo_2026_websocket/webservice/html/TogetheROS/index.html</code>；</li>
+  <li><code>/opt/ros/humble/setup.bash</code> 存在；</li>
+  <li><code>ss</code> 看到 <code>:8000</code>，且 <code>saas_workflow.service</code> 为 active；</li>
+  <li>本地已有 <code>cpp_version/cpp_refactor/build_x3_cross/out/ros2_install/iwr_ros2/lib/iwr_ros2/iwr_radar_node</code>。没有的话，要先在匹配的 X3 或交叉环境里编译 <code>ros2_ws/src</code>，把 colcon 的 install 目录拷到这个位置。产物不进 Git。不要拿其他设备 ABI 不同的二进制来用。</li>
+</ul>
+<p>脚本还会：备份 Web 根和已有 <code>/opt/iwr</code>、两个 systemd 单元；若缺少 rosbridge 且 apt 模拟安装不会删除或升级已有包，才安装 <code>ros-humble-rosbridge-server</code>；把源码、预编译 install、网页、udev 规则、服务单元、波形配置同步到 <code>/opt/iwr</code>；启用 <code>iwr-rosbridge</code> 与 <code>iwr-radar-ros2</code>；用 curl 检查 <code>/TogetheROS/</code>、<code>/iwr/</code>、<code>/iwr/bed.html</code>；再校验相机 JS 哈希。它不停止 <code>saas_workflow.service</code>。</p>
+<p>只读核对（README 原文）：</p>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">增量安装后的只读核对</span></div><pre><code>ssh &quot;$IWR_X3_HOST&quot; &#x27;systemctl is-active saas_workflow.service iwr-rosbridge.service iwr-radar-ros2.service&#x27;
+ssh &quot;$IWR_X3_HOST&quot; &#x27;curl -fsS -o /dev/null http://127.0.0.1:8000/TogetheROS/; ls -l /dev/iwr-radar-data&#x27;
+ssh &quot;$IWR_X3_HOST&quot; &#x27;bash -lc &quot;source /opt/ros/humble/setup.bash; source /opt/iwr/ros2_ws/install/setup.bash; timeout 10 ros2 topic hz /iwr/raw_frames&quot;&#x27;
+</code></pre></div>
+
+<h2>路径 B：新设备清洁部署</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">scripts/deploy_x3_clean.sh</span></div><pre><code>export IWR_X3_HOST=&#x27;root@&lt;设备主机名或地址&gt;&#x27;
+bash scripts/deploy_x3_clean.sh
+</code></pre></div>
+
+<p>脚本要求远端已有 <code>/opt/tros/humble/setup.bash</code>、<code>/opt/ros/humble/setup.bash</code> 和 <code>colcon</code>。它会停止 <code>iwr-radar-ros2</code>、<code>iwr-rosbridge</code>、<code>euro-expo-pose-web</code>，把 <code>/root/Euro_Expo_Pose_apps</code>、<code>/root/Euro_Expo_Pose_apps_ws</code>、<code>/root/IWR</code>、<code>/opt/iwr</code> 若存在则移到 <code>/var/backups/iwr-clean-&lt;时间戳&gt;/</code>，再 rsync Euro Expo 源码，colcon 构建两个包（注意 <code>--paths</code> 要同时包含嵌套的 websocket 包），启用并启动 <code>euro-expo-pose-web.service</code>，最后调用 <code>install_x3_isolated.sh</code> 在板上用 Humble 再 colcon 编雷达工作空间。isolated 脚本会把 nginx listen 改成 8001，并 <code>disable --now iwr-radar-configure.service</code>。健康检查看的是 <code>http://127.0.0.1:8001/TogetheROS/</code> 与 :9090。</p>
+<div class="callout note"><span class="label">清洁部署会搬走旧目录</span>
+<p>已有相机服务的设备不要走这条路。README 写明：已有相机服务的设备应使用增量安装脚本。</p></div>
+
+<h2>交叉编译与 sysroot</h2>
+<p>若要在主机上产出 AArch64 程序：</p>
+<ol class="steps">
+  <li><code>export_x3_sysroot.sh</code>：从已连接的 X3 导出 Qt 5.15.3、OpenSSL、libzip、Boost、Armadillo 等头文件和库到 <code>build_x3_cross/sysroot</code>，并按已有 <code>iwr_desktop</code> / <code>iwr_deep_offline</code> 的 ldd 闭包补全。</li>
+  <li><code>build_x3_cross.sh</code>：用 <code>aarch64-linux-gnu-gcc/g++</code> 和这份 sysroot 编完整 C++ 目标（含 Qt 桌面程序）。</li>
+  <li><code>build_x3_gateway.sh</code>：更瘦的交叉编译，只编 <code>iwr_gateway</code>、<code>iwr_configure</code>、<code>iwr_monitor</code>、<code>iwr_config_info</code> 和 <code>libiwr_core.a</code>，不依赖主机 Qt。</li>
+  <li><code>deploy_x3_cross.sh</code>：导出 sysroot、完整交叉编译、rsync 源码到 <code>~/IWR/cpp_version/cpp_refactor</code>、同步网页、校验 SHA-256、安装三个 systemd 单元并 enable rosbridge 与雷达节点。它的网页健康检查看的是 <strong>8001</strong> 和 9090。</li>
+</ol>
+<p><code>iwr_ros2</code> 的 CMake 若发现 <code>build_x3/libiwr_core.a</code> 就直接链接它，否则把核心 <code>.cpp</code> 编进静态库，再与 <code>iwr_radar_node.cpp</code>、<code>sensor_stamp_mapper.cpp</code>、<code>radar_controller.cpp</code> 链成节点。C++ 标准是 C++20。colcon 在板上 isolated 安装时，工作目录是 <code>/opt/iwr/ros2_ws</code>，<code>--base-paths src --build-base build --install-base install</code>。</p>
+<p>相机包在 Euro Expo README 中的构建示例（source xros 或 tros 之后）使用 <code>colcon build --symlink-install --paths</code> 同时列出 ByteTrack、主包和嵌套 websocket。改 Python 仍要重建 <code>euro_expo_2026</code>。</p>
+<h2>校验命令汇总</h2>
+<div class="prewrap"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">服务、网页、串口、话题（按你的现场端口选择 8000 或 8001）</span></div><pre><code>systemctl is-active saas_workflow.service euro-expo-pose-web.service iwr-rosbridge.service iwr-radar-ros2.service
+curl -fsS -o /dev/null http://127.0.0.1:8000/TogetheROS/
+ls -l /dev/iwr-radar-cli /dev/iwr-radar-data
+ss -ltn | grep -E &#x27;:8000|:8001|:8080|:9090&#x27;
+source /opt/ros/humble/setup.bash
+source /opt/iwr/ros2_ws/install/setup.bash
+timeout 10 ros2 topic hz /iwr/raw_frames
+timeout 10 ros2 topic hz /image_raw/compressed
+timeout 10 ros2 topic hz /img_h264
+ros2 node list
+</code></pre></div>
+
+      <div class="footer-nav">
+<a href="web.html"><span class="dir">上一页</span>网页与 rosbridge</a>
+<a href="files.html"><span class="dir">下一页</span>源码与板端文件全表</a>
+</div>
+
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 本套 ROS 讲解以仓库源码与部署脚本为准</p>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>算子 / 模型优化 · 专题 · 知识库</title>
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../index.html">嵌吧！兄弟</a>
+      <a href="../embedded/index.html">嵌入式知识</a>
+      <a href="../projects/index.html">项目</a>
+      <a href="../mechanics/index.html">机械</a>
+      <a href="../models/index.html" class="active">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>专题</h4>
+      <nav>
+        <a href="index.html">专题总览</a>
+        <a href="vision-pipeline.html">视觉链路层</a>
+        <a href="operators.html">算子</a>
+        <a href="training.html">模型训练</a>
+        <a href="op-optimize.html" class="active">算子 / 模型优化</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../projects/person-leave/index.html">项目 · 人物离开</a>
+        <a href="../index.html">知识库首页</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Topic</span>
+        <h1>算子 / 模型优化</h1>
+        <p>目标：在可接受的漏检 / 误报下，把端侧链路跑到可用帧率。RV1126 示例走 <strong>rknpu1 + RKNN Toolkit1</strong>；其他平台换对应工具链即可复用优先级思路。</p>
+      </div>
+      <h2>优化优先级（实用）</h2>
+      <ol class="steps">
+        <li><strong>降输入与跳帧</strong>：640→416/320；业务允许时 5–10 FPS 做离开判定。</li>
+        <li><strong>量化</strong>：INT8 + 真实场景校准集；对比召回，尤其远距小人。</li>
+        <li><strong>预编译（若平台支持）</strong>：缩短首帧 / 加载；注意驱动 full vs mini 差异。</li>
+        <li><strong>砍支路</strong>：能不用 ReID 就不用；跟踪换轻实现。</li>
+        <li><strong>前处理上硬件</strong>：如 RGA，避免 CPU resize 抢时间。</li>
+        <li><strong>剪枝 / 蒸馏 / 更小检测器</strong>：有数据与时间再做。</li>
+      </ol>
+      <h2>RKNN 转换注意点（RV1126）</h2>
+      <ul>
+        <li>平台选 <code>rv1126</code>（与 RV1109 同属 Toolkit1 体系）。</li>
+        <li><strong>Mini driver</strong> 只跑预编译模型；联调 / 非预编译需 full driver。</li>
+        <li>用户态与内核驱动版本需匹配。</li>
+        <li>不支持的 ONNX 节点：改导出图、算子替换，或拆到 CPU。</li>
+        <li>均值方差 / 归一化必须与训练一致。</li>
+      </ul>
+      <div class="callout note">
+        <span class="label">注意</span>
+        <p>下列为常见写法示意，<strong>请按你司 BSP/SDK 与 Toolkit 版本核对</strong>。</p>
+      </div>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">示例 · 量化转换概念</span></div>
+        <pre><span class="comment"># RKNN Toolkit1 伪代码流程</span>
+rknn = RKNN()
+rknn.config(mean_values=[[0,0,0]], std_values=[[255,255,255]], target_platform='rv1126')
+rknn.load_onnx(model='person_det.onnx')
+rknn.build(do_quantization=True, dataset='./calib.txt')
+rknn.export_rknn('person_det.rknn')
+<span class="comment"># 可选：预编译，便于 mini driver 部署</span>
+rknn.eval_perf()  <span class="comment"># 主机侧粗看；最终以板端为准</span></pre>
+      </div>
+      <h2>链路级优化（常被忽略）</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>点</th><th>做法</th><th>对离开检测的影响</th></tr></thead>
+          <tbody>
+            <tr><td>ROI 裁剪</td><td>只推理工位 / 门口</td><td>提速且减背景误检</td></tr>
+            <tr><td>异步流水</td><td>采集∥推理∥告警解耦</td><td>提高吞吐，注意队列积压</td></tr>
+            <tr><td>阈值滞回</td><td>离开确认 N 秒</td><td>降误报，略增告警延迟</td></tr>
+            <tr><td>夜间策略</td><td>降帧或提高置信度</td><td>换稳定性</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h2>验收指标建议</h2>
+      <ul>
+        <li>端到端延迟、有效 FPS</li>
+        <li>离开事件：漏报率、误报率、告警延迟</li>
+        <li>ID switch 次数（若用跟踪）</li>
+        <li>CPU / NPU / 内存占用</li>
+      </ul>
+      <div class="footer-nav">
+        <a href="training.html"><span class="dir">上一页</span>模型训练</a>
+        <a href="../platforms/rv1126/deploy.html"><span class="dir">相关</span>RV1126 部署</a>
+      </div>
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 命令请按 BSP/SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

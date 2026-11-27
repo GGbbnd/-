@@ -1,0 +1,534 @@
+[
+  {
+    "title": "平台",
+    "description": "平台是能力底座（SoC、NPU 工具链、系统镜像与板级部署）。项目声明跑在哪些平台上。",
+    "url": "platforms/index.html",
+    "group": "platforms",
+    "keywords": [
+      "platforms",
+      "SoC",
+      "NPU",
+      "底座",
+      "板型"
+    ]
+  },
+  {
+    "title": "RV1126",
+    "description": "瑞芯微视觉端侧平台。NPU 走 rknpu1，模型转换用 RKNN Toolkit1。当前承载项目：人物离开检测。",
+    "url": "platforms/rv1126/index.html",
+    "group": "platforms",
+    "keywords": [
+      "荣品",
+      "RV1126B",
+      "瑞芯微",
+      "Rockchip",
+      "RKNN",
+      "Toolkit1",
+      "rknpu1",
+      "视觉端侧"
+    ]
+  },
+  {
+    "title": "端侧部署路径",
+    "description": "从「已有检测模型」到「板上跑通」的最小路径。烧录细节见附录；此处只保证链路可运行。",
+    "url": "platforms/rv1126/deploy.html",
+    "group": "platforms",
+    "keywords": [
+      "部署",
+      "RV1126",
+      "RV1126B",
+      "上板",
+      "RKNN",
+      "运行"
+    ]
+  },
+  {
+    "title": "附录：烧录速记",
+    "description": "仅在需要重刷系统时查阅。日常开发优先走部署路径。",
+    "url": "platforms/rv1126/flash-note.html",
+    "group": "platforms",
+    "keywords": [
+      "烧录",
+      "刷机",
+      "镜像",
+      "flash",
+      "重刷",
+      "RV1126"
+    ]
+  },
+  {
+    "title": "地平线 Horizon · RDK X3",
+    "description": "毫米波雷达所依赖的平台：板上跑 ROS 2 Humble，再叠加 TogetheROS / xros 的相机工作流与网页。",
+    "url": "platforms/horizon/index.html",
+    "group": "platforms",
+    "keywords": [
+      "Horizon",
+      "地平线",
+      "X3",
+      "RDK",
+      "Humble",
+      "TogetheROS",
+      "xros",
+      "tros",
+      "ROS",
+      "ROS2"
+    ]
+  },
+  {
+    "title": "板端系统与 ROS 环境",
+    "description": "把板端 Humble / TogetheROS 与电脑上的 Jazzy 分开，再记住 /opt 下三条路径各自谁在用。",
+    "url": "platforms/horizon/environment.html",
+    "group": "platforms",
+    "keywords": [
+      "Humble",
+      "Jazzy",
+      "TogetheROS",
+      "xros",
+      "tros",
+      "/opt/ros",
+      "/opt/xros",
+      "/opt/tros",
+      "环境"
+    ]
+  },
+  {
+    "title": "TogetheROS / xros 与 Humble 的关系",
+    "description": "工作流 UI 负责安装并拉起相机链；雷达 sidecar 独立挂在原生 Humble 上。不要用直接 ros2 launch 代替工作流启动相机。",
+    "url": "platforms/horizon/tros.html",
+    "group": "platforms",
+    "keywords": [
+      "TogetheROS",
+      "xros",
+      "tros",
+      "Humble",
+      "workflow",
+      "工作流",
+      "ros2 launch"
+    ]
+  },
+  {
+    "title": "项目",
+    "description": "项目是业务落地单元，必须声明依赖的平台，并可引用专题中的方法。",
+    "url": "projects/index.html",
+    "group": "projects",
+    "keywords": [
+      "projects",
+      "业务",
+      "落地"
+    ]
+  },
+  {
+    "title": "人物离开检测",
+    "description": "在荣品 RV1126B 上完成人体检测 → 有人/无人状态机 → 本机网页预览。Python + RKNN，不走 ROS。",
+    "url": "projects/person-leave/index.html",
+    "group": "projects",
+    "keywords": [
+      "离岗",
+      "离开监测区",
+      "presence",
+      "person leave",
+      "RV1126B",
+      "荣品",
+      "Python",
+      "RKNN",
+      "不走 ROS",
+      "人体检测"
+    ]
+  },
+  {
+    "title": "先看懂全貌 · 训练师交付",
+    "description": "把训练师交付包变成你能读懂的知识库：先展示真实产物，再用白话讲清每一步。",
+    "url": "projects/person-leave/trainer/index.html",
+    "group": "projects",
+    "keywords": [
+      "训练师",
+      "交付包",
+      "全貌",
+      "人物离开"
+    ]
+  },
+  {
+    "title": "交付文件全表",
+    "description": "训练师交付包内全部文件：路径、大小、用途——逐项列出。",
+    "url": "projects/person-leave/trainer/files.html",
+    "group": "projects",
+    "keywords": [
+      "交付文件",
+      "文件清单",
+      "训练师",
+      "产物"
+    ]
+  },
+  {
+    "title": "板端推送与参数",
+    "description": "板上 /userdata/rv_person_presence 有哪些文件，以及 threshold、延时、摄像头、端口等默认参数。",
+    "url": "projects/person-leave/trainer/board-push.html",
+    "group": "projects",
+    "keywords": [
+      "推送",
+      "ADB",
+      "参数",
+      "threshold",
+      "8766",
+      "video22",
+      "置信度",
+      "NMS",
+      "/userdata/rv_person_presence"
+    ]
+  },
+  {
+    "title": "三种模型文件",
+    "description": "把 best.pt / best.onnx / *.rknn 摊开看：体积、用途、以及模型信息原文。",
+    "url": "projects/person-leave/trainer/models.html",
+    "group": "projects",
+    "keywords": [
+      "best.pt",
+      "best.onnx",
+      "rknn",
+      "模型",
+      "ONNX",
+      "PyTorch"
+    ]
+  },
+  {
+    "title": "算子是什么 · 训练师交付",
+    "description": "把交付的算子对照表直接铺在网页上，并说明为什么要查 SDK。",
+    "url": "projects/person-leave/trainer/operators.html",
+    "group": "projects",
+    "keywords": [
+      "算子清单",
+      "SDK",
+      "RKNN",
+      "对照表"
+    ]
+  },
+  {
+    "title": "代码在干什么",
+    "description": "把交付脚本原文贴出来，并在每段上面用一句话说明它解决哪一步。",
+    "url": "projects/person-leave/trainer/code.html",
+    "group": "projects",
+    "keywords": [
+      "脚本",
+      "代码",
+      "presence_core",
+      "custom_presence_web",
+      "manage_custom"
+    ]
+  },
+  {
+    "title": "怎么上板出网页",
+    "description": "从转换、预处理对齐，到 ADB 打开 8766 网页——按交付包真实路径写。",
+    "url": "projects/person-leave/trainer/deploy-web.html",
+    "group": "projects",
+    "keywords": [
+      "上板",
+      "网页",
+      "8766",
+      "ADB",
+      "转换",
+      "预处理"
+    ]
+  },
+  {
+    "title": "测试图与结果",
+    "description": "直接展示交付的两张测试图，并对照电脑端参考 JSON 里的框和分数。",
+    "url": "projects/person-leave/trainer/tests.html",
+    "group": "projects",
+    "keywords": [
+      "测试图",
+      "JSON",
+      "检测框",
+      "分数"
+    ]
+  },
+  {
+    "title": "训练参数",
+    "description": "展示 args.yaml、数据集配置和 results.csv，并用白话解释每个关键数字。",
+    "url": "projects/person-leave/trainer/train-params.html",
+    "group": "projects",
+    "keywords": [
+      "args.yaml",
+      "results.csv",
+      "超参",
+      "epochs",
+      "数据集"
+    ]
+  },
+  {
+    "title": "优化与排错 · 训练师交付",
+    "description": "按交付文档整理的排查表：先对齐预处理，再谈数据和量化。",
+    "url": "projects/person-leave/trainer/train-debug.html",
+    "group": "projects",
+    "keywords": [
+      "排错",
+      "优化",
+      "量化",
+      "预处理",
+      "排查"
+    ]
+  },
+  {
+    "title": "毫米波雷达",
+    "description": "依赖平台地平线 RDK X3。相机工作流与 IWR 雷达 ROS 2 节点并行，页面经 rosbridge 订阅雷达主题。",
+    "url": "projects/mmwave-radar/index.html",
+    "group": "projects",
+    "keywords": [
+      "毫米波",
+      "mmwave",
+      "radar",
+      "IWR",
+      "ROS",
+      "ROS2",
+      "TogetheROS",
+      "地平线",
+      "X3",
+      "rosbridge"
+    ]
+  },
+  {
+    "title": "先看懂全貌 · 毫米波雷达 ROS",
+    "description": "用教师的方式先建立整张图：为什么用 ROS，相机链和雷达链如何并行，节点和话题叫什么。",
+    "url": "projects/mmwave-radar/ros/index.html",
+    "group": "projects",
+    "keywords": [
+      "ROS 框架",
+      "全貌",
+      "相机链",
+      "雷达链",
+      "话题",
+      "节点",
+      "Humble",
+      "TogetheROS"
+    ]
+  },
+  {
+    "title": "设备环境与参数",
+    "description": "把 udev、systemd、端口和自动启动关系一次列清。路径以部署脚本为准。",
+    "url": "projects/mmwave-radar/ros/environment.html",
+    "group": "projects",
+    "keywords": [
+      "udev",
+      "systemd",
+      "端口",
+      "8000",
+      "8080",
+      "9090",
+      "/opt/iwr",
+      "环境"
+    ]
+  },
+  {
+    "title": "相机工作流",
+    "description": "MIPI → JPEG / H.264 → 人体关键点 → ByteTrack → euro_expo_2026 → 网页。由 workflow JSON 启动 universal.launch.py。",
+    "url": "projects/mmwave-radar/ros/camera.html",
+    "group": "projects",
+    "keywords": [
+      "相机",
+      "MIPI",
+      "JPEG",
+      "H.264",
+      "关键点",
+      "ByteTrack",
+      "euro_expo_2026",
+      "universal.launch.py",
+      "workflow"
+    ]
+  },
+  {
+    "title": "雷达 ROS 节点",
+    "description": "从 CP2105 串口到 /iwr 话题，再用参数服务做开始 / 停止。增量安装保持相机工作流不动。",
+    "url": "projects/mmwave-radar/ros/radar.html",
+    "group": "projects",
+    "keywords": [
+      "iwr_radar_node",
+      "CP2105",
+      "串口",
+      "/iwr/targets",
+      "/iwr/vitals",
+      "sidecar"
+    ]
+  },
+  {
+    "title": "消息与话题全表",
+    "description": "iwr_msgs 每个字段，以及相机 / 评估链上源码里出现的话题。类型以仓库能核对到的为准。",
+    "url": "projects/mmwave-radar/ros/messages.html",
+    "group": "projects",
+    "keywords": [
+      "iwr_msgs",
+      "RadarFrame",
+      "RadarTarget",
+      "VitalSigns",
+      "话题",
+      "topic",
+      "消息"
+    ]
+  },
+  {
+    "title": "关键代码精读",
+    "description": "对照仓库原文读 launch、节点、消息、systemd 和页面订阅。不是伪代码。",
+    "url": "projects/mmwave-radar/ros/code.html",
+    "group": "projects",
+    "keywords": [
+      "源码",
+      "launch",
+      "iwr_radar.launch.py",
+      "systemd",
+      "精读"
+    ]
+  },
+  {
+    "title": "网页与 rosbridge",
+    "description": "8000/8001 是静态站，8080 是相机视频，9090 是雷达话题桥。页面用当前主机名连接，不写死 IP。",
+    "url": "projects/mmwave-radar/ros/web.html",
+    "group": "projects",
+    "keywords": [
+      "rosbridge",
+      "9090",
+      "8000",
+      "8080",
+      "TogetheROS",
+      "生命体征",
+      "床位"
+    ]
+  },
+  {
+    "title": "构建与部署 · 毫米波雷达 ROS",
+    "description": "增量安装保住相机工作流；清洁部署会备份后重建。交叉编译必须匹配这块 X3 的 Humble ABI。",
+    "url": "projects/mmwave-radar/ros/deploy.html",
+    "group": "projects",
+    "keywords": [
+      "构建",
+      "部署",
+      "增量",
+      "交叉编译",
+      "colcon",
+      "Humble ABI"
+    ]
+  },
+  {
+    "title": "源码与板端文件全表",
+    "description": "消息、节点、服务单元、脚本、网页、工作流和板上落地路径逐项列出。",
+    "url": "projects/mmwave-radar/ros/files.html",
+    "group": "projects",
+    "keywords": [
+      "文件清单",
+      "板端路径",
+      "/opt/iwr",
+      "服务单元"
+    ]
+  },
+  {
+    "title": "排错 · 毫米波雷达 ROS",
+    "description": "先分链，再查服务、端口、串口和话题。命令都来自仓库或现场记录。",
+    "url": "projects/mmwave-radar/ros/debug.html",
+    "group": "projects",
+    "keywords": [
+      "排错",
+      "debug",
+      "串口",
+      "话题",
+      "服务",
+      "故障"
+    ]
+  },
+  {
+    "title": "专题",
+    "description": "横切方法层：不绑死单一平台或项目。平台讲怎么在板上跑，项目讲业务怎么串，专题讲视觉 / 算法共性。",
+    "url": "topics/index.html",
+    "group": "topics",
+    "keywords": [
+      "topics",
+      "横切",
+      "方法层"
+    ]
+  },
+  {
+    "title": "视觉链路层",
+    "description": "采集 → 前处理 → 推理 → 后处理 → 业务。人物离开等业务挂在后处理与业务逻辑上，但每一层都会影响延迟与误报。",
+    "url": "topics/vision-pipeline.html",
+    "group": "topics",
+    "keywords": [
+      "视觉链路",
+      "pipeline",
+      "采集",
+      "前处理",
+      "推理",
+      "后处理",
+      "流水线"
+    ]
+  },
+  {
+    "title": "算子",
+    "description": "视觉链路里可复用的算法模块（检测、跟踪、特征等），不是单指 NPU 底层算子。",
+    "url": "topics/operators.html",
+    "group": "topics",
+    "keywords": [
+      "算子",
+      "检测",
+      "跟踪",
+      "区域判定",
+      "前处理",
+      "operators"
+    ]
+  },
+  {
+    "title": "模型训练",
+    "description": "端侧效果 = 数据分布 × 模型容量 × 导出兼容性。面向行人检测等视觉前置训练。",
+    "url": "topics/training.html",
+    "group": "topics",
+    "keywords": [
+      "训练",
+      "数据",
+      "标注",
+      "ONNX",
+      "导出",
+      "training",
+      "数据集"
+    ]
+  },
+  {
+    "title": "算子 / 模型优化",
+    "description": "在可接受的漏检 / 误报下，把端侧链路跑到可用帧率。量化、预编译、链路级提速与验收指标。",
+    "url": "topics/op-optimize.html",
+    "group": "topics",
+    "keywords": [
+      "优化",
+      "量化",
+      "预编译",
+      "帧率",
+      "提速",
+      "Toolkit1",
+      "rknpu1"
+    ]
+  },
+  {
+    "title": "小车本体架构",
+    "description": "当前 AGV 小车本体上的关键名词，以及从传感器到任务完成的全过程。",
+    "url": "embedded/apps/ros-nav-arch.html",
+    "group": "embedded",
+    "keywords": [
+      "小车本体",
+      "架构",
+      "DDS",
+      "QoS",
+      "域",
+      "话题",
+      "动作",
+      "感知",
+      "感知融合",
+      "定位",
+      "TF",
+      "里程计",
+      "SLAM",
+      "调度",
+      "规划",
+      "行为树",
+      "FollowPath",
+      "控制器",
+      "Regulated Pure Pursuit",
+      "代价地图",
+      "cmd_vel",
+      "思维导图"
+    ]
+  }
+]

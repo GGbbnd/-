@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>毫米波雷达 · 项目 · 知识库</title>
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html">嵌入式知识</a>
+      <a href="../../projects/index.html" class="active">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>项目</h4>
+      <nav>
+        <a href="../index.html">项目总览</a>
+        <a href="index.html" class="active">毫米波雷达</a>
+        <a href="ros/index.html">ROS 框架讲解</a>
+        <a href="../person-leave/index.html">人物离开检测</a>
+      </nav>
+      <h4>学习路径</h4>
+      <nav>
+        <a href="ros/index.html">先看懂全貌</a>
+        <a href="ros/environment.html">设备环境与参数</a>
+        <a href="ros/camera.html">相机工作流</a>
+        <a href="ros/radar.html">雷达 ROS 节点</a>
+        <a href="ros/messages.html">消息与话题全表</a>
+        <a href="ros/code.html">关键代码精读</a>
+        <a href="ros/web.html">网页与 rosbridge</a>
+        <a href="ros/deploy.html">构建与部署</a>
+        <a href="ros/files.html">源码与板端文件全表</a>
+        <a href="ros/debug.html">排错</a>
+      </nav>
+      <h4>平台</h4>
+      <nav>
+        <a href="../../platforms/horizon/index.html">地平线 Horizon X3</a>
+        <a href="../../platforms/rv1126/index.html">RV1126（人物离开所用）</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">Project</span>
+        <h1>毫米波雷达</h1>
+        <p>依赖平台地平线 RDK X3。相机工作流与 IWR 雷达 ROS 2 节点并行，页面经 rosbridge 订阅雷达主题。</p>
+        
+      </div>
+<div class="learn-box"><div class="learn-title">项目放在哪一层</div>
+<p>毫米波雷达是<strong>项目</strong>，它声明依赖<strong>平台地平线 RDK X3</strong>。板上同时跑两条 ROS 链：相机工作流（TogetheROS / Euro Expo）和 IWR C++ 雷达节点（独立 sidecar）。人物离开检测是另一个项目，跑在荣品 RV1126B 上，用 Python + RKNN，不走这套 ROS。</p>
+</div>
+
+<div class="chip-row">
+  <span class="chip">运行平台</span>
+  <a class="chip" href="../../platforms/horizon/index.html" style="color:var(--accent2);border-color:var(--border);">地平线 RDK X3</a>
+  <span class="chip">ROS 2 Humble</span>
+  <span class="chip">TogetheROS / xros</span>
+  <span class="chip">IWR C++ sidecar</span>
+</div>
+<div class="callout note"><span class="label">和人物离开检测的区别</span>
+<p>RV1126B 上的离开检测：摄像头 <code>/dev/video22</code> → RKNN 人体框 → presence 状态机 → 本机 HTTP <code>127.0.0.1:8766</code>（ADB 转发）。X3 上的「离床 / 在床」是相机工作流的一个应用模式，雷达页另外通过 rosbridge 订阅 <code>/iwr/vitals</code>。仓库 README 写明：相机和雷达的在床状态来自不同算法，尚未做跨传感器融合。</p></div>
+
+<h2>源码从哪里来</h2>
+<p>讲解依据的发布树是 <code>E:\项目\毫米波雷达\ti(1)\IWR-C-VERSION-release-v2.0.0\iwr-c-version\</code>（v2.0.0）。根 README 的定位是：C++ 雷达服务、ROS 2 消息与节点、TogetheROS 雷达页面，以及 Euro Expo 相机工作流源码副本放在同一版本中。Euro Expo 源码仅作为部署输入，不在本分支改它的业务实现。原 Python 雷达项目不在此分支。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>目录</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><code>cpp_version/cpp_refactor/src/</code>、<code>include/</code></td><td>C++ 解帧、信号处理、配置和数据服务</td></tr>
+<tr><td><code>cpp_version/cpp_refactor/ros2_ws/src/</code></td><td><code>iwr_msgs</code> 消息与 <code>iwr_ros2</code> 实时节点</td></tr>
+<tr><td><code>cpp_version/cpp_refactor/web/</code></td><td>生命体征与床位页面、TogetheROS 页面侧栏资源</td></tr>
+<tr><td><code>cpp_version/cpp_refactor/configs/</code></td><td>systemd、udev</td></tr>
+<tr><td><code>ros_version/Euro_Expo_Pose_apps/</code></td><td>Euro Expo 工作流源码副本（原仓库提交 <code>01c7bfef…8366fa9</code>）</td></tr>
+<tr><td><code>scripts/deploy_x3_clean.sh</code></td><td>无既有相机工作流时的清洁部署入口</td></tr>
+</tbody>
+</table></div>
+
+<h2>学习路径</h2>
+<p>建议从「先看懂全貌」按侧栏顺序往下读。文件全表和板端路径单独成页，避免再出现「交付产物一个都没写」的缺口。</p>
+<div class="cards two">
+<a class="card" href="ros/index.html"><div class="icon">01</div><h3>先看懂全貌</h3><div class="meta">打开 →</div></a><a class="card" href="ros/environment.html"><div class="icon">02</div><h3>设备环境与参数</h3><div class="meta">打开 →</div></a><a class="card" href="ros/camera.html"><div class="icon">03</div><h3>相机工作流</h3><div class="meta">打开 →</div></a><a class="card" href="ros/radar.html"><div class="icon">04</div><h3>雷达 ROS 节点</h3><div class="meta">打开 →</div></a><a class="card" href="ros/messages.html"><div class="icon">05</div><h3>消息与话题全表</h3><div class="meta">打开 →</div></a><a class="card" href="ros/code.html"><div class="icon">06</div><h3>关键代码精读</h3><div class="meta">打开 →</div></a><a class="card" href="ros/web.html"><div class="icon">07</div><h3>网页与 rosbridge</h3><div class="meta">打开 →</div></a><a class="card" href="ros/deploy.html"><div class="icon">08</div><h3>构建与部署</h3><div class="meta">打开 →</div></a><a class="card" href="ros/files.html"><div class="icon">09</div><h3>源码与板端文件全表</h3><div class="meta">打开 →</div></a><a class="card" href="ros/debug.html"><div class="icon">10</div><h3>排错</h3><div class="meta">打开 →</div></a>
+</div>
+
+      <div class="footer-nav">
+<a href="../index.html"><span class="dir">上级</span>项目总览</a>
+<a href="ros/index.html"><span class="dir">下一页</span>先看懂全貌</a>
+</div>
+
+      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 本套 ROS 讲解以仓库源码与部署脚本为准</p>
+    </main>
+  </div>
+</body>
+</html>
