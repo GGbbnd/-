@@ -62,6 +62,12 @@
       <nav>
         <a href="../../embedded/motor/index.html">电机控制</a>
       </nav>
+      <h4>相关</h4>
+      <nav>
+        <a href="../../platforms/rv1126/npu.html">NPU 与 RKNN</a>
+        <a href="../../models/index.html">AI模型</a>
+        <a href="../../platforms/rv1126/deploy.html">端侧部署路径</a>
+      </nav>
       <h4>分类</h4>
       <nav>
         <a href="../../index.html">嵌吧！兄弟首页</a>
@@ -75,11 +81,31 @@
       <div class="page-head">
         <span class="badge">YOLO</span>
         <h1>YOLO 相关</h1>
-        <p>检测模型怎么训、怎么转到板上、怎么在业务里用。先看人物离开检测里已经留下的材料。</p>
+        <p>用人物离开检测这一份 YOLOv8n，看检测器交出去的是什么，以及它怎样变成荣品 RV1126B 上的 <code>.rknn</code>。这条链路不走 ROS。</p>
       </div>
-      <div class="callout note"><span class="label">已有材料</span>
-        <p>荣品 RV1126B 上的人物离开检测走 YOLO → RKNN，不走 ROS。训练师交付包已经整理进知识库，可以从下面几页看起。</p>
+
+      <div class="learn-box">
+        <div class="learn-title">检测器交出来的不是「离开」</div>
+        <p>YOLO（<span class="ipa" lang="en-fonipa">/ˈjəʊləʊ/</span>，You Only Look Once）在这里是一个只认 person 的检测网络。输入一张 letterbox 到 416 的图，输出 3549 个候选，每个是框的 xywh 加一个置信度。谁离开了，要等 CPU 上的 NMS 和状态机。权重和算子图在 <code>.rknn</code> 里，框是某一次推理的输出。</p>
       </div>
+
+      <h2>这一份模型</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>项目</th><th>交付记录</th></tr></thead>
+          <tbody>
+            <tr><td>结构</td><td>YOLOv8n，单类 <code>person</code></td></tr>
+            <tr><td>输入</td><td><code>[1, 3, 416, 416]</code>，RGB，letterbox，空边填 114</td></tr>
+            <tr><td>输出</td><td><code>[1, 5, 3549]</code>，xywh 加 person 分数，不含 NMS</td></tr>
+            <tr><td>板上的文件</td><td>非量化的 <code>.rknn</code>，由 RKNN Toolkit2 v2.3.2 按 <code>rv1126b</code> 生成</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>3549 来自三张特征图：416 按步长 8、16、32 分成 52、26、13，格子数 52×52 + 26×26 + 13×13。低分和重叠的框是后处理丢掉的，不是网络又训了一个「框文件」。NPU 怎么跑这张图、张量地址指哪里，在 <a href="../../platforms/rv1126/npu.html">NPU 与 RKNN</a>。</p>
+      <div class="callout note"><span class="label">和地平线那条 ROS 分开</span>
+        <p>毫米波雷达在地平线 RDK X3 上走 ROS 2。人物离开的 YOLO 在荣品 RV1126B 上走 Python 和 RKNN。两条链路的模型文件不能互换。</p>
+      </div>
+
       <h2 class="section-head"><span>相关已有文档</span></h2>
       <div class="cards two" style="max-width:none;">
         <a class="card" href="../../projects/person-leave/index.html">
@@ -95,6 +121,11 @@
         <a class="card" href="../../projects/person-leave/trainer/models.html">
           <h3>三种模型文件</h3>
           <p>best.pt / best.onnx / *.rknn。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+        <a class="card" href="../../platforms/rv1126/npu.html">
+          <h3>NPU 与 RKNN</h3>
+          <p>RKNPU2、Toolkit2 2.3.2、量化，以及输出张量为什么不是模型本身。</p>
           <div class="meta">阅读 →</div>
         </a>
         <a class="card" href="../../topics/training.html">

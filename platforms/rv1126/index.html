@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>RV1126 · 平台 · 知识库</title>
-  <link rel="stylesheet" href="../../assets/site.css" />
+  <title>荣品 RV1126B · 平台 · 嵌吧！兄弟</title>
+  <link rel="stylesheet" href="../../assets/site.css?v=20261128a" />
 </head>
 <body>
   <header class="topnav">
@@ -16,18 +16,21 @@
       <a href="../../mechanics/index.html">机械</a>
       <a href="../../models/index.html">AI模型</a>
     </nav>
-    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+    <div class="search-fake" title="请回首页用 ⌘K 搜索">搜索文档… <kbd>⌘K</kbd></div>
   </header>
   <div class="shell">
     <aside class="sidebar">
-      <h4>RV1126</h4>
+      <h4>荣品 RV1126B</h4>
       <nav>
         <a href="index.html" class="active">平台概览</a>
+        <a href="npu.html">NPU 与 RKNN</a>
         <a href="deploy.html">端侧部署路径</a>
         <a href="flash-note.html">附录：烧录速记</a>
       </nav>
       <h4>关联</h4>
       <nav>
+        <a href="../../models/index.html">AI模型</a>
+        <a href="../../embedded/apps/yolo.html">YOLO 相关</a>
         <a href="../../projects/person-leave/index.html">人物离开检测</a>
         <a href="../../topics/index.html">专题</a>
         <a href="../index.html">平台总览</a>
@@ -36,39 +39,62 @@
     <main class="content">
       <div class="page-head">
         <span class="badge">Platform</span>
-        <h1>RV1126</h1>
-        <p>瑞芯微视觉端侧平台。NPU 走 <strong>rknpu1</strong>，模型转换用 <strong>RKNN Toolkit1</strong>（不是 Toolkit2）。当前承载项目：人物离开检测。</p>
+        <h1>荣品 RV1126B</h1>
+        <p>瑞芯微视觉 SoC。本站这块板的 NPU 是 <strong>RKNPU2</strong>，模型转换用 <strong>RKNN Toolkit2 v2.3.2</strong>，目标平台 <code>rv1126b</code>。当前承载项目：人物离开检测，Python + RKNN，不走 ROS。</p>
       </div>
-      <h2>能力摘要</h2>
+
+      <div class="learn-box">
+        <div class="learn-title">先和旧款分开</div>
+        <p>没有字母 B 的 RV1126 属于 RKNPU1，转换用 RKNN Toolkit1，运行库是 <code>librknn_runtime.so</code>。荣品 RV1126B 是下一代：RKNPU2、<code>librknnrt.so</code>、Toolkit2。简表里的 RV1126B-P 可以和旧款管脚对管脚，工具链仍然按 <code>rv1126b</code> 来。</p>
+      </div>
+
+      <h2>简表里和本站有关的几条</h2>
       <ul>
-        <li>NPU：rknpu1 / puma 驱动体系（full 与 mini）</li>
-        <li>视觉辅助：RGA 缩放与色空转换；MPP / RKMedia 编解码</li>
-        <li>典型部署：ONNX → Toolkit1 → <code>.rknn</code> → 板端 <code>rknn_api</code></li>
+        <li>CPU：四核 Cortex-A53。NPU 和它是两块。Python、NMS 和状态机在 CPU 上。</li>
+        <li>NPU：简表写 3TOPS，没有标明测量时的数据类型。同一条目列出 INT4、INT8、INT16、FP16、BF16 和 TF32。</li>
+        <li>视觉：框图里 NPU 旁边还有 AI-ISP、编解码和 RGA。摄像头走 ISP，检测走 NPU。</li>
+        <li>典型文件：<code>best.pt</code> → <code>best.onnx</code> → <code>.rknn</code> → 板上 RKNN Toolkit Lite2。</li>
       </ul>
+      <p>寄存器、片上缓冲和 NPU 时钟不在这页写。简表没有给出可引用的数字，查 TRM 和 SDK。NPU 的软件栈、量化和张量地址在下一页。</p>
+
       <h2>本站文档</h2>
       <div class="cards two">
+        <a class="card" href="npu.html">
+          <div class="icon">算</div>
+          <h3>NPU 与 RKNN</h3>
+          <p>RKNPU2、Toolkit2 2.3.2、.rknn 里有什么、量化和张量地址。</p>
+          <div class="meta">阅读 →</div>
+        </a>
         <a class="card" href="deploy.html">
           <div class="icon">署</div>
           <h3>端侧部署路径</h3>
-          <p>从模型到板上跑通的最小路径。</p>
+          <p>人物离开这条链路：转换、推送、板上推理、不要覆盖的系统模型。</p>
           <div class="meta">阅读 →</div>
         </a>
         <a class="card" href="flash-note.html">
           <div class="icon">附</div>
           <h3>附录：烧录速记</h3>
-          <p>MASKROM / upgrade_tool，需要刷机时再看。</p>
+          <p>MASKROM / upgrade_tool。RKNPU2 的驱动随固件走，需要刷机时再看。</p>
           <div class="meta">附录 →</div>
+        </a>
+        <a class="card" href="../../embedded/drivers/camera.html">
+          <div class="icon">摄</div>
+          <h3>摄像头驱动</h3>
+          <p>同一块板的 Sensor、MIPI、CIF 和 ISP。出图之后才到 NPU。</p>
+          <div class="meta">阅读 →</div>
         </a>
       </div>
       <h2>跑在此平台上的项目</h2>
       <div class="chip-row">
-        <a class="chip" href="../../projects/person-leave/index.html" style="color:var(--accent2);border-color:var(--border);">人物离开检测</a>
+        <a class="chip" href="../../projects/person-leave/index.html">人物离开检测</a>
+        <a class="chip" href="../../embedded/apps/yolo.html">YOLO 相关</a>
+        <a class="chip" href="../../models/index.html">AI模型</a>
       </div>
       <div class="footer-nav">
         <a href="../index.html"><span class="dir">上级</span>平台总览</a>
-        <a href="deploy.html"><span class="dir">下一页</span>端侧部署路径</a>
+        <a href="npu.html"><span class="dir">下一页</span>NPU 与 RKNN</a>
       </div>
-      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 命令请按 BSP/SDK 核对</p>
+      <p class="site-foot">嵌吧！兄弟 · 平台在项目之上 · 命令请按 BSP/SDK 核对</p>
     </main>
   </div>
 </body>

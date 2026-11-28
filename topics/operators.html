@@ -30,7 +30,8 @@
       </nav>
       <h4>关联</h4>
       <nav>
-        <a href="../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../platforms/rv1126/index.html">平台 · 荣品 RV1126B</a>
+        <a href="../platforms/rv1126/npu.html">NPU 与 RKNN</a>
         <a href="../projects/person-leave/index.html">项目 · 人物离开</a>
         <a href="../index.html">知识库首页</a>
       </nav>
@@ -47,11 +48,13 @@
       </div>
 
       </div>
+      <h2>两种「算子」</h2>
+      <p>这一页的算子是业务模块：检测、跟踪、区域。NPU 上的算子是计算图里的一步，例如 Conv、Sigmoid、Concat。人物检测的 ONNX 有 262 步、17 种，名字都能在 Toolkit2 2.3.2 的支持表里找到；NMS 不在图里。图里的算子、量化和张量，读 <a href="../platforms/rv1126/npu.html">NPU 与 RKNN</a>，对照表在 <a href="../projects/person-leave/trainer/operators.html">算子是什么</a>。</p>
       <h2>★ 人体 / 行人检测</h2>
       <p>输出：每人一个 bbox + score（+ class）。端侧常见 YOLO 系列、SSD 等。人物离开的<strong>最低必需算子</strong>。</p>
       <ul>
         <li>关注：召回（漏检会误报「离开」）、小目标、逆光、遮挡。</li>
-        <li>部署（RV1126）：ONNX → RKNN Toolkit1 → 板上 <code>rknn_api</code>。</li>
+        <li>部署（荣品 RV1126B）：ONNX → RKNN Toolkit2 v2.3.2 → 板上 RKNN Toolkit Lite2。底层运行库是 <code>librknnrt.so</code>。</li>
         <li>后处理：NMS、坐标还原到原图 / ROI。</li>
       </ul>
       <h2>★ 多目标跟踪（MOT）</h2>

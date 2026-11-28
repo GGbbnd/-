@@ -30,7 +30,8 @@
       </nav>
       <h4>关联</h4>
       <nav>
-        <a href="../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../platforms/rv1126/index.html">平台 · 荣品 RV1126B</a>
+        <a href="../platforms/rv1126/npu.html">NPU 与 RKNN</a>
         <a href="../projects/person-leave/index.html">项目 · 人物离开</a>
         <a href="../index.html">知识库首页</a>
       </nav>
@@ -39,39 +40,39 @@
       <div class="page-head">
         <span class="badge">Topic</span>
         <h1>算子 / 模型优化</h1>
-        <p>目标：在可接受的漏检 / 误报下，把端侧链路跑到可用帧率。RV1126 示例走 <strong>rknpu1 + RKNN Toolkit1</strong>；其他平台换对应工具链即可复用优先级思路。</p>
+        <p>目标：在可接受的漏检和误报下，把端侧链路跑到可用帧率。荣品 RV1126B 的例子走 <strong>RKNPU2 + RKNN Toolkit2 v2.3.2</strong>。优先级可以换平台复用，工具链名字不能。</p>
       </div>
       <h2>优化优先级（实用）</h2>
       <ol class="steps">
-        <li><strong>降输入与跳帧</strong>：640→416/320；业务允许时 5–10 FPS 做离开判定。</li>
-        <li><strong>量化</strong>：INT8 + 真实场景校准集；对比召回，尤其远距小人。</li>
-        <li><strong>预编译（若平台支持）</strong>：缩短首帧 / 加载；注意驱动 full vs mini 差异。</li>
+        <li><strong>输入和跳帧</strong>：本模型已经是 416。业务允许时，离开判定不必每帧都跑。更小边长要和训练一起改，不能只在板上改。</li>
+        <li><strong>量化</strong>：同图分数对齐之后，再试 Toolkit2 默认的非对称 INT8。校正集按用户指南 V2.3.2 一般 20 到 200 张。本包的交付 RKNN 仍是非量化，没有声称 INT8 已验证。</li>
+        <li><strong>图优化</strong>：<code>build</code> 时手册的默认优化等级是 3。RKNPU2 不靠上一代的 mini / full 驱动来决定能不能加载。驱动随固件，运行库用 <code>librknnrt.so</code>。</li>
         <li><strong>砍支路</strong>：能不用 ReID 就不用；跟踪换轻实现。</li>
         <li><strong>前处理上硬件</strong>：如 RGA，避免 CPU resize 抢时间。</li>
         <li><strong>剪枝 / 蒸馏 / 更小检测器</strong>：有数据与时间再做。</li>
       </ol>
-      <h2>RKNN 转换注意点（RV1126）</h2>
+      <h2>RKNN 转换注意点（荣品 RV1126B）</h2>
       <ul>
-        <li>平台选 <code>rv1126</code>（与 RV1109 同属 Toolkit1 体系）。</li>
-        <li><strong>Mini driver</strong> 只跑预编译模型；联调 / 非预编译需 full driver。</li>
-        <li>用户态与内核驱动版本需匹配。</li>
-        <li>不支持的 ONNX 节点：改导出图、算子替换，或拆到 CPU。</li>
-        <li>均值方差 / 归一化必须与训练一致。</li>
+        <li>平台写 <code>rv1126b</code>。 <code>rv1126</code> 是上一代 RKNPU1，和 RV1109 同一套 Toolkit1。</li>
+        <li>Toolkit、Toolkit Lite2 和 <code>librknnrt.so</code> 用 2.3.2 这一代。对不上时，加载失败不要当成「画面里没有人」。</li>
+        <li>不支持的 ONNX 节点：改导出图，或把那一步留在 CPU。本模型的 NMS 本来就在 CPU。</li>
+        <li>均值和除数必须和训练一致。本模型是 mean 0、std 255，板上传 0～255 的 RGB，不要再除一次。</li>
+        <li>量化的原理、scale、零点和 fp16 / i8 的手册定义，写在 <a href="../platforms/rv1126/npu.html#precision">NPU 页</a>。</li>
       </ul>
-      <div class="callout note">
-        <span class="label">注意</span>
-        <p>下列为常见写法示意，<strong>请按你司 BSP/SDK 与 Toolkit 版本核对</strong>。</p>
-      </div>
       <div class="prewrap">
-        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">示例 · 量化转换概念</span></div>
-        <pre><span class="comment"># RKNN Toolkit1 伪代码流程</span>
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">量化只在分数对齐之后打开</span></div>
+        <pre><span class="comment"># Toolkit2 的电脑端转换器。板上推理用的是 rknnlite，不是这个对象。</span>
+from rknn.api import RKNN
+<span class="comment"># 创建一个转换器。</span>
 rknn = RKNN()
-rknn.config(mean_values=[[0,0,0]], std_values=[[255,255,255]], target_platform='rv1126')
-rknn.load_onnx(model='person_det.onnx')
-rknn.build(do_quantization=True, dataset='./calib.txt')
-rknn.export_rknn('person_det.rknn')
-<span class="comment"># 可选：预编译，便于 mini driver 部署</span>
-rknn.eval_perf()  <span class="comment"># 主机侧粗看；最终以板端为准</span></pre>
+<span class="comment"># 归一化与非量化基线相同：均值 0，除数 255。目标是荣品 RV1126B。</span>
+ret = rknn.config(mean_values=[[0, 0, 0]], std_values=[[255, 255, 255]], target_platform='rv1126b')
+<span class="comment"># 读入交付的 ONNX。边长是 416。</span>
+ret = rknn.load_onnx(model='best.onnx')
+<span class="comment"># dataset.txt 每行一张贴近场景的图。这行得到的是 INT8，和交付的 fp 文件不同。</span>
+ret = rknn.build(do_quantization=True, dataset='./dataset.txt')
+<span class="comment"># 写成新文件名。不要覆盖 自训练_公开人体_rv1126b_fp.rknn。</span>
+ret = rknn.export_rknn('person_i8.rknn')</pre>
       </div>
       <h2>链路级优化（常被忽略）</h2>
       <div class="table-wrap">
@@ -94,7 +95,7 @@ rknn.eval_perf()  <span class="comment"># 主机侧粗看；最终以板端为�
       </ul>
       <div class="footer-nav">
         <a href="training.html"><span class="dir">上一页</span>模型训练</a>
-        <a href="../platforms/rv1126/deploy.html"><span class="dir">相关</span>RV1126 部署</a>
+        <a href="../platforms/rv1126/deploy.html"><span class="dir">相关</span>荣品 RV1126B 部署</a>
       </div>
       <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 命令请按 BSP/SDK 核对</p>
     </main>

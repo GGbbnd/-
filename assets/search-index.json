@@ -13,8 +13,8 @@
     ]
   },
   {
-    "title": "RV1126",
-    "description": "瑞芯微视觉端侧平台。NPU 走 rknpu1，模型转换用 RKNN Toolkit1。当前承载项目：人物离开检测。",
+    "title": "荣品 RV1126B",
+    "description": "瑞芯微视觉端侧平台。NPU 是 RKNPU2，模型转换用 RKNN Toolkit2 v2.3.2。当前承载项目：人物离开检测。",
     "url": "platforms/rv1126/index.html",
     "group": "platforms",
     "keywords": [
@@ -23,22 +23,49 @@
       "瑞芯微",
       "Rockchip",
       "RKNN",
+      "Toolkit2",
+      "RKNPU2",
+      "视觉端侧",
       "Toolkit1",
       "rknpu1",
-      "视觉端侧"
+      "旧款"
+    ]
+  },
+  {
+    "title": "NPU 与 RKNN",
+    "description": "荣品 RV1126B 的 RKNPU2、RKNN Toolkit2 v2.3.2、精度与量化、.rknn 里的权重和算子图、转换、板上推理和张量地址。",
+    "url": "platforms/rv1126/npu.html",
+    "group": "models",
+    "keywords": [
+      "NPU",
+      "RKNPU2",
+      "RKNN",
+      "Toolkit2",
+      "量化",
+      "张量",
+      "张量地址",
+      "rknn",
+      "rv1126b",
+      "INT8",
+      "FP16",
+      "YOLO",
+      "Toolkit1",
+      "rknpu1",
+      "旧款"
     ]
   },
   {
     "title": "端侧部署路径",
-    "description": "从「已有检测模型」到「板上跑通」的最小路径。烧录细节见附录；此处只保证链路可运行。",
+    "description": "人物离开检测从 ONNX 到荣品 RV1126B 板上网页：Toolkit2 2.3.2、非量化 .rknn、板上 RKNNLite。",
     "url": "platforms/rv1126/deploy.html",
     "group": "platforms",
     "keywords": [
       "部署",
-      "RV1126",
+      "荣品",
       "RV1126B",
       "上板",
       "RKNN",
+      "Toolkit2",
       "运行"
     ]
   },
@@ -454,7 +481,10 @@
       "前处理",
       "推理",
       "后处理",
-      "流水线"
+      "流水线",
+      "RKNPU2",
+      "荣品",
+      "RV1126B"
     ]
   },
   {
@@ -468,12 +498,15 @@
       "跟踪",
       "区域判定",
       "前处理",
-      "operators"
+      "operators",
+      "NPU",
+      "Conv",
+      "Toolkit2"
     ]
   },
   {
     "title": "模型训练",
-    "description": "端侧效果 = 数据分布 × 模型容量 × 导出兼容性。面向行人检测等视觉前置训练。",
+    "description": "数据、标注、导出 ONNX，再按 RKNN Toolkit2 v2.3.2 转到 rv1126b。人物检测输入边长 416。",
     "url": "topics/training.html",
     "group": "topics",
     "keywords": [
@@ -483,22 +516,24 @@
       "ONNX",
       "导出",
       "training",
-      "数据集"
+      "数据集",
+      "rv1126b",
+      "Toolkit2"
     ]
   },
   {
     "title": "算子 / 模型优化",
-    "description": "在可接受的漏检 / 误报下，把端侧链路跑到可用帧率。量化、预编译、链路级提速与验收指标。",
+    "description": "在可接受的漏检和误报下，把荣品 RV1126B 的端侧链路跑到可用帧率。量化放在同图对齐之后。",
     "url": "topics/op-optimize.html",
     "group": "topics",
     "keywords": [
       "优化",
       "量化",
-      "预编译",
       "帧率",
       "提速",
-      "Toolkit1",
-      "rknpu1"
+      "Toolkit2",
+      "RKNPU2",
+      "rv1126b"
     ]
   },
   {
@@ -529,6 +564,37 @@
       "代价地图",
       "cmd_vel",
       "思维导图"
+    ]
+  },
+  {
+    "title": "AI模型",
+    "description": "从 best.pt、best.onnx 到荣品 RV1126B 上的 .rknn。训练、量化、NPU 与三种模型文件。",
+    "url": "models/index.html",
+    "group": "models",
+    "keywords": [
+      "AI",
+      "模型",
+      "训练",
+      "优化",
+      "量化",
+      "RKNN",
+      "NPU",
+      "ONNX"
+    ]
+  },
+  {
+    "title": "YOLO 相关",
+    "description": "人物离开检测的 YOLOv8n：输入 416，输出是 3549 个候选，权重在 .rknn 里，离开判定在模型外面。",
+    "url": "embedded/apps/yolo.html",
+    "group": "embedded",
+    "keywords": [
+      "YOLO",
+      "YOLOv8n",
+      "检测",
+      "RKNN",
+      "416",
+      "荣品",
+      "RV1126B"
     ]
   }
 ]

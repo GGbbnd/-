@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>端侧部署路径 · RV1126 · 知识库</title>
-  <link rel="stylesheet" href="../../assets/site.css" />
+  <title>端侧部署路径 · 荣品 RV1126B · 嵌吧！兄弟</title>
+  <link rel="stylesheet" href="../../assets/site.css?v=20261128a" />
 </head>
 <body>
   <header class="topnav">
@@ -16,87 +16,99 @@
       <a href="../../mechanics/index.html">机械</a>
       <a href="../../models/index.html">AI模型</a>
     </nav>
-    <div class="search-fake" title="视觉预览：⌘K">搜索文档… <kbd>⌘K</kbd></div>
+    <div class="search-fake" title="请回首页用 ⌘K 搜索">搜索文档… <kbd>⌘K</kbd></div>
   </header>
   <div class="shell">
     <aside class="sidebar">
-      <h4>RV1126</h4>
+      <h4>荣品 RV1126B</h4>
       <nav>
         <a href="index.html">平台概览</a>
+        <a href="npu.html">NPU 与 RKNN</a>
         <a href="deploy.html" class="active">端侧部署路径</a>
         <a href="flash-note.html">附录：烧录速记</a>
       </nav>
       <h4>关联</h4>
       <nav>
+        <a href="../../models/index.html">AI模型</a>
         <a href="../../projects/person-leave/index.html">人物离开检测</a>
+        <a href="../../projects/person-leave/trainer/deploy-web.html">怎么上板出网页</a>
         <a href="../../topics/index.html">专题</a>
         <a href="../index.html">平台总览</a>
       </nav>
     </aside>
     <main class="content">
       <div class="page-head">
-        <span class="badge">RV1126</span>
+        <span class="badge">荣品 RV1126B</span>
         <h1>端侧部署路径</h1>
-        <p>从「已有检测模型」到「板上跑通」的最小路径。烧录细节见附录；此处只保证链路可运行。</p>
+        <p>人物离开检测从 ONNX 到板上网页的最短路径。为什么这样转、张量里是什么，看 <a href="npu.html">NPU 与 RKNN</a>。烧录见附录。</p>
       </div>
-      <h2>前置假设</h2>
+
+      <div class="learn-box">
+        <div class="learn-title">这条路径用哪套工具</div>
+        <p>电脑上装 RKNN Toolkit2 v2.3.2，<code>target_platform</code> 写 <code>rv1126b</code>。板上用 RKNN Toolkit Lite2 2.3.2（<code>rknnlite</code>），运行库是 RKNPU2 的 <code>librknnrt.so</code>。先做非量化的 <code>.rknn</code>，和交付文件一致。INT8 留到同图分数对齐之后。</p>
+      </div>
+
+      <h2>前置</h2>
       <ul>
-        <li>板子已能进系统（串口或 SSH），相机或测试视频可用。</li>
-        <li>镜像含 NPU 用户态库与内核模块（rknpu1 / puma 驱动体系）。</li>
-        <li>主机已装 <strong>RKNN Toolkit1</strong>（非 Toolkit2）。</li>
+        <li>板子能进系统，<code>/dev/video22</code> 能出图。</li>
+        <li>固件里的 NPU 驱动、 <code>librknnrt.so</code> 和 Toolkit 2.3.2 是一套。RKNPU2 的驱动按官方 FAQ 随固件更新。</li>
+        <li>电脑上能 <code>from rknn.api import RKNN</code>。这是转换器，不是板上的推理对象。</li>
+        <li>实验文件放在 <code>/userdata/rv_person_presence/</code>。不要覆盖 <code>/opt/models/yolov8n.rknn</code>。</li>
       </ul>
-      <h2>部署步骤</h2>
+
+      <h2>步骤</h2>
       <ol class="steps">
-        <li><strong>导出并转换模型</strong>
-          ONNX → <code>.rknn</code>（目标平台 rv1126，建议量化）。校验：Toolkit 模拟推理 vs 原框架。</li>
-        <li><strong>推送到板端</strong>
-          模型、可执行文件、配置（ROI、阈值秒数、置信度）。</li>
-        <li><strong>跑通单帧 / 视频推理</strong>
-          先只跑检测 + 画框，确认 NPU 与前处理正确。</li>
-        <li><strong>接上后处理状态机</strong>
-          区域判定 → 离开确认 → 日志 / 告警；再视需要加跟踪。</li>
-        <li><strong>接相机实时流</strong>
-          V4L2 / RKMedia；用 RGA 做 NV12→模型输入。</li>
-        <li><strong>压测与打点</strong>
-          每层耗时、误报回放集、长时间稳定性。</li>
+        <li><strong>导出 ONNX</strong>
+          从 <code>best.pt</code> 导出，边长 416，opset 12。得到的是 262 个节点的计算图，NMS 不在图里。</li>
+        <li><strong>转换成 .rknn</strong>
+          <code>config(target_platform='rv1126b', mean_values=[[0,0,0]], std_values=[[255,255,255]])</code>，然后 <code>load_onnx</code>、<code>build(do_quantization=False)</code>、<code>export_rknn</code>。目标文件已存在就停，避免盖掉交付的 <code>自训练_公开人体_rv1126b_fp.rknn</code>。逐行说明在 <a href="npu.html#convert">转换一节</a>。</li>
+        <li><strong>推到板子上</strong>
+          实验模型的板上名字是 <code>/userdata/rv_person_presence/custom_person_fp.rknn</code>。同目录还有网页程序、状态机和 <code>rknnlite</code> 所在的 <code>python/</code>。文件对照见 <a href="../../projects/person-leave/trainer/board-push.html">板端推送与参数</a>。</li>
+        <li><strong>先跑通一帧</strong>
+          <code>load_rknn</code> → <code>init_runtime</code> → <code>inference</code>。输入是 letterbox 到 416、空边填 114 的 RGB，数值保持 0～255。输出形状是 <code>[1, 5, 3549]</code>：候选的 xywh 和 person 分数。</li>
+        <li><strong>后处理放在 CPU</strong>
+          置信度默认 0.65，NMS 的 IoU 默认 0.45。合格框再进状态机：有人、确认中、无人、未知。连续无人约 3 秒才算离开。这些数不是 <code>.rknn</code> 里的权重。</li>
+        <li><strong>接上摄像头和网页</strong>
+          采集、旋转、推理、编码各自计时。画面卡的时候先分清是哪一段，不要默认是 NPU。</li>
       </ol>
+
+      <h2>前处理必须和转换配置一致</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>项目</th><th>本模型</th></tr></thead>
+          <tbody>
+            <tr><td>输入形状（ONNX 说明书）</td><td><code>[1, 3, 416, 416]</code>，NCHW，RGB</td></tr>
+            <tr><td>板端缓冲</td><td>RGB、uint8、NHWC。运行时按 mean=0、std=255 做归一化</td></tr>
+            <tr><td>letterbox</td><td>边长 416，不足的边填 114</td></tr>
+            <tr><td>不要做的事</td><td>板上再除一次 255；把 BGR 当 RGB 送进去</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout tip"><span class="label">和电脑对一张图</span>
+        <p>同一张图走 <code>.pt</code>、ONNX 和 <code>.rknn</code>。框的位置和分数先接近，再谈量化和帧率。对不齐时按 <a href="../../projects/person-leave/trainer/train-debug.html">优化与排错</a> 的顺序：颜色、除数、排布、letterbox，然后才是数据和 INT8。</p>
+      </div>
+
+      <h2>板上目录</h2>
       <div class="prewrap">
-        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">示例 · 板端目录约定（可改）</span></div>
-        <pre><span class="prompt">$</span> tree -L 2 /userdata/apps/person_leave
-/userdata/apps/person_leave
-├── bin/person_leave_app
-├── models/person_det.rknn
-├── configs/roi.json          <span class="comment"># 监测区多边形、阈值</span>
-├── configs/runtime.yaml      <span class="comment"># 输入源、FPS、阈值</span>
-└── logs/</pre>
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">/userdata/rv_person_presence</span></div>
+        <pre><span class="comment"># 实验模型。来自非量化的 rv1126b 文件，不要改名盖住系统模型。</span>
+custom_person_fp.rknn
+<span class="comment"># 摄像头、推理、状态机和网页。</span>
+custom_presence_web.py
+<span class="comment"># 有人 / 确认中 / 无人 / 未知。</span>
+presence_core.py
+<span class="comment"># start、stop、status。</span>
+manage_custom.py
+<span class="comment"># 这里面是板端的 rknnlite，程序从这个目录导入。</span>
+python/</pre>
       </div>
-      <div class="prewrap">
-        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">示例 · 运行（请按你司程序名核对）</span></div>
-        <pre><span class="prompt">#</span> 视频文件冒烟
-<span class="prompt">$</span> ./person_leave_app --source /userdata/test/leave_demo.mp4 --config configs/runtime.yaml
-<span class="prompt">#</span> 相机
-<span class="prompt">$</span> ./person_leave_app --source camera:0 --config configs/runtime.yaml
-<span class="comment"># 成功标志：日志出现区域状态，离开超时后有 EVENT leave</span></pre>
-      </div>
-      <h2>驱动与运行时备忘</h2>
-      <ul>
-        <li>用户态常见路径名含 <code>linux-armhf-puma</code>（full）或 <code>puma-mini</code>。</li>
-        <li>Mini 驱动：预编译模型；Full：体积大但便于调试。</li>
-        <li>更新驱动时用户态与内核模块需一起匹配。</li>
-      </ul>
-      <div class="callout tip">
-        <span class="label">附录</span>
-        <p>需要整包烧录 / MASKROM 时，见 <a href="flash-note.html">烧录速记</a>。</p>
-      </div>
-      <div class="callout note">
-        <span class="label">待补全</span>
-        <p>收到工程文件路径后，将替换为真实二进制名、ROI 字段、启动脚本与依赖库列表。</p>
-      </div>
+      <p>启动方式和网页参数以交付页为准。需要整包重刷时再看 <a href="flash-note.html">烧录速记</a>。刷机会换掉固件里的 RKNPU2 驱动，刷完要确认 <code>librknnrt.so</code> 仍和 Toolkit 2.3.2 是一套。</p>
+
       <div class="footer-nav">
-        <a href="index.html"><span class="dir">上一页</span>RV1126 概览</a>
+        <a href="npu.html"><span class="dir">上一页</span>NPU 与 RKNN</a>
         <a href="../../projects/person-leave/index.html"><span class="dir">相关</span>人物离开检测</a>
       </div>
-      <p class="site-foot">知识库 · 平台在项目之上 · 专题横切复用 · 命令请按 BSP/SDK 核对</p>
+      <p class="site-foot">嵌吧！兄弟 · 路径以人物离开交付记录为准 · 命令请按 BSP/SDK 核对</p>
     </main>
   </div>
 </body>
