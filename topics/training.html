@@ -30,7 +30,8 @@
       </nav>
       <h4>关联</h4>
       <nav>
-        <a href="../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../platforms/rv1126/index.html">平台 · 荣品 RV1126B</a>
+        <a href="../platforms/rv1126/npu.html">NPU 与 RKNN</a>
         <a href="../projects/person-leave/index.html">项目 · 人物离开</a>
         <a href="../index.html">知识库首页</a>
       </nav>
@@ -82,15 +83,22 @@
         <li><strong>对比精度</strong>：PC float → ONNX → 量化模型，看 mAP / 召回跌多少。</li>
       </ol>
       <div class="prewrap">
-        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">示例 · RV1126 概念流程（请按 SDK 核对）</span></div>
-        <pre><span class="comment"># 主机侧：训练产出 → ONNX → RKNN（Toolkit1）</span>
-<span class="prompt">$</span> python export.py --weights best.pt --imgsz 640 --opset 12
-<span class="prompt">$</span> python convert_rknn.py --onnx best.onnx --platform rv1126 --quantize
-<span class="comment"># 量化校准集：真实场景 100～500 张，分布贴近部署</span></pre>
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">荣品 RV1126B · Toolkit2 2.3.2</span></div>
+        <pre><span class="comment"># 交付脚本 02_导出ONNX.py 里的导出调用。simplify 和 dynamic 与当时的文件一致。</span>
+YOLO(str(source)).export(format='onnx', imgsz=416, opset=12, simplify=False, dynamic=False)
+<span class="comment"># 交付脚本 03_转换RKNN.py：Toolkit2，目标 rv1126b，先不量化。</span>
+rknn.config(target_platform='rv1126b', mean_values=[[0, 0, 0]], std_values=[[255, 255, 255]])
+<span class="comment"># 读入刚才的 ONNX。</span>
+rknn.load_onnx(model=str(source))
+<span class="comment"># 非量化基线。INT8 先不要和算子问题混在一起。</span>
+rknn.build(do_quantization=False)
+<span class="comment"># 写出新的 .rknn。原来的 .pt 和 .onnx 不动。</span>
+rknn.export_rknn(str(output))</pre>
       </div>
+      <p>每一行的返回值检查和完整脚本在 <a href="../platforms/rv1126/npu.html#convert">NPU 页的转换一节</a>，原文在 <a href="../projects/person-leave/trainer/code.html">代码在干什么</a>。以后若做 INT8，校正集按 RKNN SDK 用户指南 V2.3.2 一般准备 20 到 200 张贴近场景的图；这份交付还没有走量化。</p>
       <div class="callout tip">
-        <span class="label">待补全</span>
-        <p>工程路径到位后，可挂上：框架版本、数据目录约定、超参与导出脚本名。</p>
+        <span class="label">和交付记录对齐</span>
+        <p>框架和超参在 <a href="../projects/person-leave/trainer/train-params.html">训练参数</a>：YOLOv8n、约 15 轮、batch 8。导出脚本原文在 <a href="../projects/person-leave/trainer/code.html">代码在干什么</a>。</p>
       </div>
       <div class="footer-nav">
         <a href="operators.html"><span class="dir">上一页</span>算子</a>

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NPU 与 RKNN · 荣品 RV1126B · 嵌吧！兄弟</title>
+  <link rel="stylesheet" href="../../assets/site.css?v=20261128a" />
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true"></span>嵌吧！兄弟</a>
+    <nav class="topnav-links">
+      <a href="../../index.html">嵌吧！兄弟</a>
+      <a href="../../embedded/index.html" class="active">嵌入式知识</a>
+      <a href="../../projects/index.html">项目</a>
+      <a href="../../mechanics/index.html">机械</a>
+      <a href="../../models/index.html">AI模型</a>
+    </nav>
+    <div class="search-fake" title="请回首页用 ⌘K 搜索">搜索文档… <kbd>⌘K</kbd></div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <h4>荣品 RV1126B</h4>
+      <nav>
+        <a href="index.html">平台概览</a>
+        <a href="npu.html" class="active">NPU 与 RKNN</a>
+        <a href="deploy.html">端侧部署路径</a>
+        <a href="flash-note.html">附录：烧录速记</a>
+      </nav>
+      <h4>关联</h4>
+      <nav>
+        <a href="../../models/index.html">AI模型</a>
+        <a href="../../embedded/apps/yolo.html">YOLO 相关</a>
+        <a href="../../projects/person-leave/index.html">人物离开检测</a>
+        <a href="../../projects/person-leave/trainer/models.html">三种模型文件</a>
+        <a href="../../topics/op-optimize.html">量化与优化</a>
+        <a href="../index.html">平台总览</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <div class="page-head">
+        <span class="badge">RKNPU2 · Toolkit2 2.3.2</span>
+        <h1>荣品 RV1126B 上的 NPU</h1>
+        <p>用人物离开检测里那一个 YOLOv8n，把 NPU、软件栈、精度、.rknn 文件、转换、板上推理和张量地址讲清楚。</p>
+      </div>
+
+      <div class="learn-box">
+        <div class="learn-title">先记住四句话</div>
+        <p>① NPU（<span class="ipa" lang="en-fonipa">/ˌen piː ˈjuː/</span>，神经网络处理器）是芯片里专门算神经网络的一块，摄像头和「人离开了」的判断都不在这块里。② 荣品 RV1126B 的这一块是 RKNPU2（<span class="ipa" lang="en-fonipa">/ˌɑː keɪ ˌen piː ˈjuː/</span>），电脑上转换用 RKNN Toolkit2（<span class="ipa" lang="en-fonipa">/ˌɑː keɪ en ˈen ˈtuːlkɪt/</span>）v2.3.2，目标平台写 <code>rv1126b</code>。③ <code>.rknn</code> 文件里是权重和算子图。框和分数是某一次推理的输出张量，不是文件本身。④ 交付的人体模型是 <code>do_quantization=False</code> 的非量化实验版。简表上的 3TOPS 没有写明是在哪一种数据类型下测的。</p>
+      </div>
+
+      <h2 id="map">这一页按什么顺序读</h2>
+      <ol class="steps">
+        <li><a href="#terms">先认词</a>：后面反复出现的英文，读音和一句中文。</li>
+        <li><a href="#hardware">芯片上它是什么</a>：简表和框图里能核对到的事实。</li>
+        <li><a href="#stack">软件怎么叠</a>：Toolkit2、运行库、驱动、硬件。</li>
+        <li><a href="#file">文件里有什么</a>：<code>.pt</code>、<code>.onnx</code>、<code>.rknn</code>，以及 <code>[1, 5, 3549]</code>。</li>
+        <li><a href="#precision">精度和量化</a>：整数、浮点，以及为什么这份模型先不量化。</li>
+        <li><a href="#convert">转换</a>和<a href="#infer">板上推理</a>：同一条人物检测路径的两端。</li>
+        <li><a href="#address">张量地址</a>：一块数放在内存的哪里，CPU 和 NPU 怎么看见它。</li>
+      </ol>
+      <p>具体的板上路径、阈值和网页，仍以 <a href="../../projects/person-leave/index.html">人物离开检测</a> 为准。这一页讲的是那条链路底下的 NPU。</p>
+
+      <h2 id="terms">中英文对照与读音</h2>
+      <p>音标用国际音标（IPA <span class="ipa" lang="en-fonipa">/ˌaɪ piː ˈeɪ/</span>），按英语里常见的英式读法。能当单词读的按单词标，缩写按字母标。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>中文</th><th>英文</th><th>音标</th><th>一句话</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>神经网络处理器</td><td><code>NPU</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌen piː ˈjuː/</span></td><td>Neural Processing Unit。芯片里跑神经网络的硬件。</td></tr>
+            <tr><td>瑞芯微 NPU 第二代</td><td><code>RKNPU2</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌɑː keɪ ˌen piː ˈjuː/</span></td><td>RV1126B 使用的这一代。旧款 RV1126 是上一代。</td></tr>
+            <tr><td>瑞芯微神经网络模型</td><td><code>RKNN</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌɑː keɪ en ˈen/</span></td><td>既是 <code>.rknn</code> 文件格式，也是板上那套调用接口的名字。</td></tr>
+            <tr><td>工具套件</td><td><code>Toolkit</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈtuːlkɪt/</span></td><td>这里指电脑上的 RKNN Toolkit2，负责把模型编成 <code>.rknn</code>。</td></tr>
+            <tr><td>开放神经网络交换格式</td><td><code>ONNX</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈɒnɪks/</span></td><td>训练框架和转换工具之间的计算图文件。本模型是 <code>best.onnx</code>。</td></tr>
+            <tr><td>只看一次</td><td><code>YOLO</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈjəʊləʊ/</span></td><td>You Only Look Once。一类检测网络。本例是 YOLOv8n，只认人。</td></tr>
+            <tr><td>张量</td><td><code>tensor</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈtensə/</span></td><td>带形状的一块数。输入图是一块，输出候选也是一块。</td></tr>
+            <tr><td>权重</td><td><code>weight</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/weɪt/</span></td><td>训练学到的参数。卷积核里的数就是权重。</td></tr>
+            <tr><td>算子</td><td><code>operator</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈɒpəreɪtə/</span></td><td>计算图里的一步，例如卷积、相加、Sigmoid。</td></tr>
+            <tr><td>计算图</td><td><code>graph</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ɡrɑːf/</span></td><td>算子怎么连。模型文件存的是图和权重，不是某张照片的框。</td></tr>
+            <tr><td>推理</td><td><code>inference</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈɪnfərəns/</span></td><td>拿一张新图，按已经训好的图把数算出来。</td></tr>
+            <tr><td>量化</td><td><code>quantization</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌkwɒntɪˈzeɪʃn/</span></td><td>把浮点参数收成整数。能省内存，也会损失精度。</td></tr>
+            <tr><td>比例因子</td><td><code>scale</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/skeɪl/</span></td><td>量化时，一个整数格子代表多大的浮点间隔。</td></tr>
+            <tr><td>零点</td><td><code>zero-point</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈzɪərəʊ pɔɪnt/</span></td><td>浮点 0 对应哪一个整数。非对称量化里它常常不是 0。</td></tr>
+            <tr><td>运行时</td><td><code>runtime</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈrʌntaɪm/</span></td><td>板上加载 <code>.rknn</code> 并调用 NPU 的库。RKNPU2 上是 <code>librknnrt.so</code>。</td></tr>
+            <tr><td>驱动</td><td><code>driver</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈdraɪvə/</span></td><td>内核里让用户态程序碰到 NPU 硬件的那一层。</td></tr>
+            <tr><td>地址</td><td><code>address</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/əˈdres/</span></td><td>一块张量在内存里的位置。虚拟地址给 CPU 看，物理地址和 fd 给 NPU 的 DMA 用。</td></tr>
+            <tr><td>排布</td><td><code>layout</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈleɪaʊt/</span></td><td>同一块数的摆放顺序。NCHW 是通道在前，NHWC 是通道在后。</td></tr>
+            <tr><td>非极大值抑制</td><td><code>NMS</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˌen em ˈes/</span></td><td>Non-Maximum Suppression。重叠的候选框只留一个。本模型把它放在 CPU 上做。</td></tr>
+            <tr><td>补边缩放</td><td><code>letterbox</code></td><td class="col-ipa"><span class="ipa" lang="en-fonipa">/ˈletəbɒks/</span></td><td>把图缩进正方形，空出来的边填上固定颜色。本模型填 114，边长 416。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="hardware">芯片上的 NPU 是什么</h2>
+      <p>RV1126B 简表把这颗芯片叫做高性能 AI 视觉 SoC（<span class="ipa" lang="en-fonipa">/ˌes əʊ ˈsiː/</span>，片上系统）。CPU（<span class="ipa" lang="en-fonipa">/ˌsiː piː ˈjuː/</span>，中央处理器）是四核 Cortex-A53，简表写 32KB 指令缓存、32KB 数据缓存、512KB 二级缓存。NPU 是旁边另一块。框图里它标成 <strong>NPU (3T)</strong>，和 AI-ISP、视频编解码、RGA 分开画。</p>
+      <p>所以一条人物检测链路要拆开看：摄像头的像素先经过 MIPI 和 ISP，程序再做旋转和 letterbox，然后才把张量交给 NPU。NPU 算完，CPU 上的 Python 做筛选、去重和「有人 / 无人」状态机。NPU 不知道什么叫离开。</p>
+      <div class="callout note"><span class="label">3TOPS 怎么读</span>
+        <p>简表的 NPU 条目写的是 <strong>3TOPS</strong>，框图写成 NPU (3T)。两处都只给了算力数字，没有写测量时的数据类型。要比较快慢，用板上实测的单帧时间。</p>
+      </div>
+      <p>同一条 NPU 条目写明支持的数据类型是：<strong>INT4、INT8、INT16、FP16、BF16 和 TF32</strong>。简表还写了支持 MLMs（<span class="ipa" lang="en-fonipa">/ˌem el ˈemz/</span>，多模态大模型）。本站这条链路用的是很小的 YOLOv8n，不是大模型。大模型能不能在当前 SDK 里转成功，要看那一版工具的说明，这里不展开。</p>
+      <p>寄存器基址、片上缓冲容量、PVTPLL 或 OPP 的频率，简表和 RKNN SDK 用户指南 V2.3.2 里都没有给出可以照抄的数字。要查时钟和地址，打开随 BSP 来的 TRM 和设备树。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>谁</th><th>在人物离开这条链路里干什么</th></tr></thead>
+          <tbody>
+            <tr><td>Sensor / ISP</td><td>出图。本项目用 <code>/dev/video22</code>。ISP 算法不在本页。</td></tr>
+            <tr><td>CPU 上的 Python</td><td>旋转、letterbox、调用推理、NMS、状态机、网页。</td></tr>
+            <tr><td>NPU</td><td>按 <code>.rknn</code> 里的算子图，把输入张量算成输出张量。</td></tr>
+            <tr><td>RGA</td><td>框图里单独的一块。简表的二维图形引擎支持旋转、镜像和缩放。当前交付文档写的前处理是程序里做的。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="generation">两代工具链不要串</h2>
+      <p>Rockchip 的模型库 FAQ 把平台分成两代。没有字母 B 的 RV1126，和 RV1109 一起，属于 RKNPU1，转换用 RKNN Toolkit，运行库是 <code>librknn_runtime.so</code>。RV1126B 列在 RKNPU2 里，和 RK3566、RK3568、RK3588、RV1106 同一列，运行库是 <code>librknnrt.so</code>。Toolkit2 的 2.3.2 发行说明写了支持 RV1126B 平台；用户指南 V2.3.2 的适用平台列表里也有 RV1126B。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>旧款 RV1126 / RV1109</th><th>荣品 RV1126B</th></tr></thead>
+          <tbody>
+            <tr><td>NPU 代</td><td>RKNPU1</td><td>RKNPU2</td></tr>
+            <tr><td>电脑端转换</td><td>RKNN Toolkit（第一代）</td><td>RKNN Toolkit2 v2.3.2</td></tr>
+            <tr><td>目标平台字符串</td><td><code>rv1126</code></td><td><code>rv1126b</code></td></tr>
+            <tr><td>板上运行库</td><td><code>librknn_runtime.so</code></td><td><code>librknnrt.so</code></td></tr>
+            <tr><td>板上 Python</td><td>RKNN Toolkit Lite</td><td>RKNN Toolkit Lite2（<code>rknnlite</code>）</td></tr>
+            <tr><td>驱动更新方式</td><td>FAQ 写的是替换 <code>.ko</code></td><td>FAQ 写的是烧录新固件</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout tip"><span class="label">管脚兼容也还是两代</span>
+        <p>简表写了 RV1126B-P 与 RV1126 管脚对管脚兼容，封装都是 14mm × 14mm。管脚能对上，不表示 NPU 指令和工具链相同。本板转换时 <code>target_platform</code> 写 <code>rv1126b</code>。写成 <code>rv1126</code> 是在叫上一代。</p>
+      </div>
+
+      <h2 id="stack">软件栈</h2>
+      <p>随板的框架图从左到右是三截。左边是训练框架能导出的文件：PyTorch、ONNX、TensorFlow、TFLite、Caffe、Darknet。中间是 RKNN-Toolkit2，它把这些文件收成 RKNN。右边从上往下是：AI 应用、RKNN API、RKNPU 驱动、RKNPU 硬件。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">人物离开这条链路实际走的层</span></div>
+        <pre>best.pt          电脑上的 PyTorch 权重，可以继续训练
+    │  导出
+best.onnx        交换用的计算图，opset 12，262 个节点
+    │  RKNN Toolkit2 2.3.2，在电脑上
+*.rknn           给 rv1126b 的权重 + 编译后的算子图
+    │  拷到板子
+AI 应用          custom_presence_web.py 这一类 Python
+    │  from rknnlite.api import RKNNLite
+RKNN API         Toolkit Lite2，底下是 librknnrt.so
+    │
+RKNPU 驱动       内核里的第二代 NPU 驱动
+    │
+RKNPU 硬件       简表上的那块 3TOPS NPU</pre>
+      </div>
+      <p>两个都叫 RKNN 的东西要分开。电脑上的 <code>RKNN()</code> 是转换器，来自 <code>rknn.api</code>。板上的 <code>RKNNLite()</code> 是推理对象，来自 <code>rknnlite.api</code>。交付包里的板端轮子文件名是 <code>rknn_toolkit_lite2-2.3.2</code> 的 aarch64、Python 3.11 包。转换器即使 <code>verbose=True</code>，也不会在开发板上跑这张图。</p>
+      <p>用户指南把开发分成三段：转换、评估、板端部署。转换在电脑上做 <code>config</code>、<code>load</code>、<code>build</code>、<code>export_rknn</code>。评估可以用连板推理、精度分析、性能和内存评估，那些接口要连到真实的 NPU。部署是板上 <code>load_rknn</code>、<code>init_runtime</code>、<code>inference</code>，用完 <code>release</code>。C 接口的同一条顺序是 <code>rknn_init</code>、<code>rknn_query</code>、<code>rknn_inputs_set</code>、<code>rknn_run</code>、<code>rknn_outputs_get</code>，然后释放。本项目的网页程序走的是 Python 这一层，C 接口是它底下的库。</p>
+      <div class="callout note"><span class="label">版本要成套</span>
+        <p>FAQ 要求核对驱动、运行库和 Toolkit 的版本。本板这条学习链路把 Toolkit、Toolkit Lite2 都放在 2.3.2。运行库应使用同代的 <code>librknnrt.so</code>。RKNPU2 的驱动按 FAQ 是随固件更新的，不要把上一代 RKNPU1 的 puma、full、mini 驱动说法搬过来。</p>
+      </div>
+      <p>OpenVINO（<span class="ipa" lang="en-fonipa">/ˌəʊpən ˈviːnəʊ/</span>）是英特尔的转换和推理套件，面向英特尔的 CPU、GPU 和 NPU。它产出的是英特尔那条运行时的文件，不会生成 <code>.rknn</code>，也驱动不了这块 RKNPU2。两边相同的只有一件事：先有一个交换格式的计算图，再编译成某一块加速器能跑的文件。</p>
+      <p>用户指南还写了：x86 版 Toolkit2 能转换表里的各个框架；ARM64 版只能转换 ONNX 和 PyTorch。人物检测这条路是先有 ONNX，再交给 Toolkit2，两边都能接。</p>
+
+      <h2 id="file">.rknn 里面是什么</h2>
+      <p>同一套「找人」能力，交付里存成三个文件。数字都来自已经整理进知识库的训练师记录，见 <a href="../../projects/person-leave/trainer/models.html">三种模型文件</a>。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>文件</th><th>体积</th><th>里面有什么</th><th>不能拿来做什么</th></tr></thead>
+          <tbody>
+            <tr><td><code>best.pt</code></td><td>6.2 MB</td><td>PyTorch / Ultralytics 权重，约 313 万参数，外加训练框架自己的信息</td><td>不能直接交给 NPU</td></tr>
+            <tr><td><code>best.onnx</code></td><td>12.1 MB</td><td>opset 12 的计算图：262 个节点、17 种算子，初始张量约 3,132,707 个浮点</td><td>不能在这块 NPU 上直接加载</td></tr>
+            <tr><td><code>自训练_公开人体_rv1126b_fp.rknn</code></td><td>7.2 MB</td><td>按 <code>rv1126b</code> 编过的权重和算子图，非量化实验版</td><td>不能拿回去继续训练</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>体积不同，是容器不同。三个文件描述的是同一个检测器，不是三份「学得多少」的成绩。继续训练只能回到 <code>.pt</code>。</p>
+      <p>把 <code>.rknn</code> 拆开理解，里面是这几样：</p>
+      <ul>
+        <li><strong>权重</strong>：卷积核和其他可学习参数。编译器可以按目标芯片改它们的存放格式。</li>
+        <li><strong>算子图</strong>：先做哪个卷积、再和哪条支路拼起来。Toolkit 在 <code>build</code> 时还会做图优化，所以 <code>.rknn</code> 里的步骤不必仍是 ONNX 的 262 个节点。用户指南里的优化等级默认是 3，也就是打开手册列出的优化。名字对得上，也不证明每一步都在 NPU 上执行，有的算子会落回 CPU。</li>
+        <li><strong>输入输出的说明书</strong>：张量名字、形状、数据类型、排布，以及 <code>config</code> 里写下的均值和除数。</li>
+      </ul>
+      <p>里面没有某一张照片的框，也没有「人已经离开」这个结论。那些是推理之后才出现的数。</p>
+
+      <h3>用这一次 YOLO 看输出张量</h3>
+      <p>模型信息把输入写成 <code>images</code>，形状 <code>[1, 3, 416, 416]</code>：1 张图、3 个颜色通道、高 416、宽 416。这是 NCHW（<span class="ipa" lang="en-fonipa">/ˌen siː eɪtʃ ˈdʌbljuː/</span>，批次、通道、高、宽）。通道顺序按 RGB。预处理是 letterbox 到 416，空边填 114，再按 0～255 除以 255。</p>
+      <p>输出名叫 <code>output0</code>，形状 <code>[1, 5, 3549]</code>。模型信息的原文是：每个候选 4 个框参数加上 1 个人的置信度，<strong>NMS 不在图里</strong>。5 个数是中心 x、中心 y、宽、高和 person 的分数。3549 是候选个数，不是画面上最后会画出来的框的个数。</p>
+      <p>YOLOv8n 的检测头按步长 8、16、32 出三张特征图。输入边长 416 除以这三个步长，格子数是：</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>步长</th><th>特征图边长</th><th>格子数</th></tr></thead>
+          <tbody>
+            <tr><td>8</td><td>52</td><td>52 × 52 = 2704</td></tr>
+            <tr><td>16</td><td>26</td><td>26 × 26 = 676</td></tr>
+            <tr><td>32</td><td>13</td><td>13 × 13 = 169</td></tr>
+            <tr><td>合计</td><td></td><td>2704 + 676 + 169 = 3549</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>这个加法和模型信息里的 3549 对得上。所以输出张量是「三张特征图上、每个格子一组 xywh 和分数」，一共 5 × 3549 个数。阈值 0.65 把低分的丢掉，IoU 0.45 的 NMS 把叠在一起的丢掉，这两步都在板上的 Python 里。连续约 3 秒没有合格的人，状态机才说无人。那 3 秒也不是模型文件里的权重。</p>
+      <div class="callout tip"><span class="label">框是输出，不是模型</span>
+        <p>有人会把 <code>.rknn</code> 理解成「一堆检测框」。文件在推理之前就存在，和这张图上有没有人无关。换一张图，权重和算子图不变，变的是输出张量里的那 3549 组数。</p>
+      </div>
+      <p>ONNX 支持表里，<code>NonMaxSuppression</code> 这一行写的是 Not Supported。本模型的 262 个节点里也没有这一步。去重留在 CPU，是这份导出和这张表共同的结果。</p>
+      <p>图里数量最多的几步，是在抽特征，不是在画框：Conv 64、Mul 60、Sigmoid 58、Constant 22、Concat 17。其余 12 种的逐项对照在 <a href="../../projects/person-leave/trainer/operators.html">算子是什么</a>。外层 23 个模块里，最后的 Detect 参数量最大，约 87.8 万。它仍然是权重加运算，负责把特征变成上面那个输出张量。</p>
+
+      <h2 id="precision">精度和量化</h2>
+      <p>精度（<span class="ipa" lang="en-fonipa">/prɪˈsɪʒn/</span>）在这里指一个数用多少比特、按什么规则存放。简表列出的六种，可以分成整数和浮点两类来记。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>简表上的名字</th><th>怎么理解</th></tr></thead>
+          <tbody>
+            <tr><td>INT4 / INT8 / INT16</td><td>用 4、8、16 比特存整数。格子越少，越省地方，和原来的浮点差得也可能越多。</td></tr>
+            <tr><td>FP16</td><td>16 位半精度浮点。指数和尾数都比常见的 32 位浮点短。</td></tr>
+            <tr><td>BF16</td><td>bfloat16（<span class="ipa" lang="en-fonipa">/ˈbiː fləʊt/</span>）。指数位宽和 32 位浮点同一档，尾数更短，能表示的范围更接近 32 位浮点，有效数字更粗。</td></tr>
+            <tr><td>TF32</td><td>TensorFloat-32（<span class="ipa" lang="en-fonipa">/ˈtensə fləʊt/</span>）。矩阵运算里用的一种格式：指数接近 32 位浮点，尾数接近 16 位浮点。简表只写了支持，没有给吞吐。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>硬件支持表，和转换工具默认打开的那一个开关，是两件事。RKNN SDK 用户指南 V2.3.2 的用语表写得更窄：</p>
+      <ul>
+        <li><strong>i8 模型</strong>：量化后的 RKNN 模型，按 8 位有符号整数运行。</li>
+        <li><strong>fp16 模型</strong>：非量化的 RKNN 模型，按 16 位半精度浮点运行。</li>
+      </ul>
+      <p>同一本手册的量化章节写明：Toolkit2 的量化数据类型目前是 INT8；<code>quantized_dtype</code> 只支持线性非对称量化，默认 <code>asymmetric_quantized-8</code>。手册也提供混合量化，可以把指定的层改回非量化，用 FLOAT16 计算，并说明 NPU 上非量化算力较低、速度会下降。那是对手册功能的说明，不是对本模型测出的毫秒数。</p>
+      <p>交付文件名里的 <code>fp</code>，以及转换脚本里的 <code>do_quantization=False</code>，对应的就是手册说的非量化模型。简表上的 3TOPS 是另一句话，手册没有把它标成 fp16 或 INT8 的吞吐。</p>
+
+      <h3>非对称 INT8 在算什么</h3>
+      <p>手册对量化的定义是：把模型里的浮点参数和运算换成定点，例如 FLOAT32 换成 INT8，用来降低内存、压缩模型、加快推理，同时带来精度损失。</p>
+      <p>线性非对称量化的过程，手册用文字写成：浮点数按比例因子 scale 缩放，加上零点 zero-point，四舍五入，再截断到这种整数能表示的范围。INT8 的范围，手册写的是 −128 到 127。反量化是反方向：定点整数减掉零点，再乘回 scale，得到近似的浮点数。</p>
+      <p>对称量化是它的简化：INT8 的零点放在 0。非对称量化的零点要按数据范围来算，常常不在正中间。手册认为数据分布不均匀时，非对称更合适，实践里也多用它。默认的 <code>asymmetric_quantized-8</code> 就是这一条。</p>
+      <p>还有一层和一层通道的差别。Per-layer（<span class="ipa" lang="en-fonipa">/ˈleɪə/</span>，按层）让整层共用一对 scale 和零点。Per-channel（<span class="ipa" lang="en-fonipa">/ˈtʃænl/</span>，按通道）让每个通道自己有一对。手册注明：Toolkit2 的 Per-channel 只针对权重，激活值和中间结果仍然按层量化。默认 <code>quantized_method</code> 是 <code>channel</code>。</p>
+      <p>scale 和零点从哪段范围算出来，由量化算法决定。手册列了三种，默认 <code>normal</code>：</p>
+      <ul>
+        <li><strong>normal</strong>：用这批数的最小值和最大值当范围。不截断，但个别特别大的数会把格子拉得很粗。</li>
+        <li><strong>kl_divergence</strong>：比较浮点分布和定点分布，选一个让两者更接近的范围。对不均匀的分布、少数异常值，有时比 normal 好。</li>
+        <li><strong>mmse</strong>：搜索一个使量化再反量化之后误差更小的范围。更慢，更吃内存。手册说多数场景下它的量化精度高于前两种。</li>
+      </ul>
+      <p>激活值的范围要看真实的图，所以量化时要给一个校正集（<span class="ipa" lang="en-fonipa">/ˌkælɪˈbreɪʃn/</span>，校准）。它是一个文本文件，每一行一张图或一个 <code>.npy</code> 的路径。手册建议一般 20 到 200 张，覆盖实际场景里的不同分布；加多张数会加长量化时间，不保证精度更高。校正图的颜色顺序只有在量化时由 <code>quant_img_RGB2BGR</code> 控制，部署时不会再替你换，默认是 False。</p>
+
+      <h3>这份人体模型为什么先不量化</h3>
+      <p>转换示例先把 <code>do_quantization</code> 设为 False。这样若 build 失败，先看到的是算子或形状问题；若板上的框和电脑差得远，也先排除「整数化把人变没了」。交付记录写明：这份 RKNN 是非量化实验版，没有声称 INT8 已经在这个模型上验证过。手册另一方面建议部署时打开量化，因为能减小模型、提高在 RKNPU 上的性能。顺序是：同图分数先对齐，再考虑 INT8。打开之后要用同一张图对比电脑浮点、ONNX 和量化 RKNN，尤其看远处的小人。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">若以后做 INT8，只改 build 这一步</span></div>
+        <pre><span class="comment"># dataset.txt 每一行是一张贴近安装场景的图。手册建议一般 20 到 200 张。</span>
+<span class="comment"># 量化类型沿用默认的 asymmetric_quantized-8，不必在这行再写一遍。</span>
+ret = rknn.build(do_quantization=True, dataset='dataset.txt')</pre>
+      </div>
+      <p><code>mean_values</code> 和 <code>std_values</code> 在量化时会用到。手册也写了：C 接口推理时，运行时可以按这两个数做归一化，部署阶段就不要再做一次。这里的 std 是除数，不是数据集的统计标准差。本模型两者是 0 和 255，也就是像素保持 0～255，由运行时除以 255。板上若再除一次，人的分数会对不上。</p>
+
+      <h2 id="convert">转换怎么跑</h2>
+      <p>下面这段跟着交付里的 <code>03_转换RKNN.py</code>。注释写在每一行代码的上面。它在装有 RKNN Toolkit2 2.3.2 的电脑上执行，输入是 ONNX，输出是一个新的 <code>.rknn</code>，不会改原来的 <code>.pt</code> 和 <code>.onnx</code>。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">ONNX → rv1126b 的 .rknn</span></div>
+        <pre><span class="comment"># 转换器来自 rknn.api。这不是板上的推理接口。</span>
+from rknn.api import RKNN
+<span class="comment"># verbose 让转换日志打到屏幕上，失败时能看到卡在哪一个算子。</span>
+rknn = RKNN(verbose=True)
+<span class="comment"># rv1126b 是这块荣品板的目标名。均值 0、除数 255 对应 RGB 的 0～255。</span>
+ret = rknn.config(target_platform='rv1126b', mean_values=[[0, 0, 0]], std_values=[[255, 255, 255]])
+<span class="comment"># 配置失败就停，不要带着错误的平台名继续编。</span>
+if ret != 0:
+    raise RuntimeError('配置失败')
+<span class="comment"># 读入 ONNX 计算图。不支持的算子可能在这里报错。</span>
+ret = rknn.load_onnx(model=onnx_path)
+<span class="comment"># 加载失败同样停。返回值不是框，只是这一步成功没有。</span>
+if ret != 0:
+    raise RuntimeError('加载失败')
+<span class="comment"># 先做非量化基线，把算子问题和精度损失分开。</span>
+ret = rknn.build(do_quantization=False)
+<span class="comment"># 有的算子要到编译这一步才暴露形状或属性限制。</span>
+if ret != 0:
+    raise RuntimeError('编译失败')
+<span class="comment"># 写出 .rknn。原来的 .pt 和 .onnx 保持不动。</span>
+ret = rknn.export_rknn(output_path)
+<span class="comment"># 导出失败就不要把一个半截文件拿去板上试。</span>
+if ret != 0:
+    raise RuntimeError('导出失败')
+<span class="comment"># 释放转换器占用的资源。</span>
+rknn.release()</pre>
+      </div>
+      <p>完整脚本还做了两件保护：ONNX 不存在就退出；目标 <code>.rknn</code> 已经存在也退出，避免盖掉交付文件。参数解析在 <a href="../../projects/person-leave/trainer/code.html">代码在干什么</a> 的原文里。</p>
+      <p>支持表能先做名字级检查。本模型的 17 种算子名字都能在 Toolkit2 2.3.2 的 ONNX 表里找到，模型也已经在 RV1126B 上加载跑过。表头写明对应的 ONNX opset 说明是 19，而这份模型是 opset 12。名字在表里，不等于任意 opset、动态形状和属性都能过，也不等于 262 步全在 NPU 上。Resize 在表里限定 nearest2d 或 bilinear，Softmax 和 Slice 注明 batchsize 为 1。本模型的批次就是 1。真转换时仍要留日志，看第一个失败的节点。</p>
+
+      <h2 id="infer">板上推理怎么跑</h2>
+      <p>应用拿到 <code>.rknn</code> 之后，每一帧仍然是五段：读图、前处理、NPU 推理、后处理、业务。人物离开的后处理和业务是置信度、NMS 和状态机。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">一帧在这块板上的走向</span></div>
+        <pre>/dev/video22 的画面
+    │  程序里旋转，再 letterbox 到 416，空边填 114，换成 RGB
+    ▼
+输入张量：0～255 的 RGB。mean=0、std=255 已经写进模型，这里不要再除 255
+    │  RKNNLite.inference
+    ▼
+输出张量 [1, 5, 3549]
+    │  丢掉低于 0.65 的候选，再用 IoU 0.45 做 NMS
+    ▼
+剩下的框交给状态机：有人 / 确认中 / 无人 / 未知</pre>
+      </div>
+      <p>板上的调用是 Toolkit Lite2。下面是教学用的最小顺序，对应手册 3.4.5 的 <code>load_rknn</code>、<code>init_runtime</code>、<code>inference</code>、<code>release</code>，并用了本模型的文件名和输入约定。它不是网页程序的全文。</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">板上：加载 .rknn 并推理一张图</span></div>
+        <pre><span class="comment"># Lite2 才是板端接口。不要在板上 import rknn.api 的转换器来跑图。</span>
+from rknnlite.api import RKNNLite
+<span class="comment"># 创建一个推理对象。verbose 用来看运行时打印的输入形状和数据类型。</span>
+rknn_lite = RKNNLite(verbose=True)
+<span class="comment"># 读入权重和算子图。这一步还没有检测框。</span>
+ret = rknn_lite.load_rknn('custom_person_fp.rknn')
+<span class="comment"># 加载失败就停。常见原因是运行库和转换器不是一套。</span>
+if ret != 0:
+    raise RuntimeError('加载 RKNN 失败')
+<span class="comment"># 接上本机 NPU 的运行时。core_mask 那一组参数手册写明只对 RK3576 / RK3588 有效。</span>
+ret = rknn_lite.init_runtime()
+<span class="comment"># 运行时起不来，就不要把空输出当成「画面里没有人」。</span>
+if ret != 0:
+    raise RuntimeError('运行时初始化失败')
+<span class="comment"># image 是已经 letterbox 好的 RGB。按本模型的配置传 0～255，不要再除以 255。</span>
+outputs = rknn_lite.inference(inputs=[image])
+<span class="comment"># outputs[0] 才是这一帧的 [1, 5, 3549]。筛选和 NMS 写在这行之后。</span>
+candidates = outputs[0]
+<span class="comment"># 用完释放。权重占用的内存在这里交还。</span>
+rknn_lite.release()</pre>
+      </div>
+      <p>手册对通用 API 的数据处理写的是：归一化、量化、排布转换和反量化可以在 CPU 上做，模型本身的计算在 NPU 上做。零拷贝 API 把归一化、量化和模型计算放到 NPU，用来避免再拷贝一块输入。本项目的交付说明是板端传 RGB、uint8、NHWC（<span class="ipa" lang="en-fonipa">/ˌen eɪtʃ ˌdʌbljuː ˈsiː/</span>，批次、高、宽、通道）。ONNX 说明书上的形状仍是 NCHW 的 <code>[1, 3, 416, 416]</code>。两边都对：文件里的图按通道在前描述，运行时要的输入缓冲按通道在后摆。布局不一致时，运行时会改缓冲，日志里能看到。</p>
+      <p>C 接口是同一条链路的底下一层。顺序来自用户指南第 3.3 节：</p>
+      <div class="prewrap">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">librknnrt 的通用调用顺序</span></div>
+        <pre><span class="comment">/* 载入 .rknn。运行时在这里准备权重、中间张量和输入输出缓冲。 */</span>
+ret = rknn_init(&amp;ctx, model, model_len, 0, NULL);
+<span class="comment">/* 查询有几个输入、几个输出。人物检测这里是一个输入、一个输出。 */</span>
+ret = rknn_query(ctx, RKNN_QUERY_IN_OUT_NUM, &amp;io_num, sizeof(io_num));
+<span class="comment">/* 把这张图交给输入张量。通用接口可以在 CPU 上做归一化和排布转换。 */</span>
+ret = rknn_inputs_set(ctx, io_num.n_input, inputs);
+<span class="comment">/* NPU 按算子图计算。算完之后，输出张量里才有这一帧的候选。 */</span>
+ret = rknn_run(ctx, NULL);
+<span class="comment">/* 取出输出。读到的是 xywh 和分数，还不是画在图上的矩形。 */</span>
+ret = rknn_outputs_get(ctx, io_num.n_output, outputs, NULL);
+<span class="comment">/* 后处理读完之后释放输出缓冲。 */</span>
+ret = rknn_outputs_release(ctx, io_num.n_output, outputs);
+<span class="comment">/* 销毁上下文，把模型和中间张量占用的内存还回去。 */</span>
+ret = rknn_destroy(ctx);</pre>
+      </div>
+      <p>实验模型放到 <code>/userdata/rv_person_presence/custom_person_fp.rknn</code>。系统自带的 <code>/opt/models/yolov8n.rknn</code> 留着，不要覆盖。推送、阈值和网页在 <a href="deploy.html">端侧部署路径</a>。</p>
+
+      <h2 id="address">张量地址是什么</h2>
+      <p>张量是一块有形状的数。地址是这块数在内存里的起点。输入地址上放的是 416×416 的 RGB。输出地址上放的是 <code>[1, 5, 3549]</code> 那些 xywh 和分数。地址本身不是框，也不是模型的编号。</p>
+      <p>用户指南把 RKNN 运行时的内存分成四部分：权重、内部张量（internal tensor，层和层之间的中间结果）、寄存器配置，以及输入输出张量。这四部分通常在 <code>rknn_init</code> 的时候分配好。<code>rknn_query</code> 传入 <code>RKNN_QUERY_MEM_SIZE</code> 可以查权重、内部张量、推理用的 DMA（<span class="ipa" lang="en-fonipa">/ˌdiː em ˈeɪ/</span>，直接内存访问）内存，以及 SRAM。手册写明：SRAM 没打开或者没有这项功能时，查到的是 0。本页不写某一块缓冲的字节数，因为指南里的示例是别的模型，人物检测这份 <code>.rknn</code> 的占用要以板上这次查询为准。</p>
+      <p>零拷贝接口用 <code>rknn_tensor_mem</code> 描述一块张量缓冲。头文件里和地址有关的字段是：</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>谁用它</th></tr></thead>
+          <tbody>
+            <tr><td><code>virt_addr</code></td><td>虚拟地址（<span class="ipa" lang="en-fonipa">/ˈvɜːtʃuəl əˈdres/</span>）。CPU 上的程序从这里读、往这里写。</td></tr>
+            <tr><td><code>phys_addr</code></td><td>物理地址（<span class="ipa" lang="en-fonipa">/ˈfɪzɪkl əˈdres/</span>）。NPU 的 DMA 用它找到同一块内存。</td></tr>
+            <tr><td><code>fd</code></td><td>文件描述符。手册的用语是：用它标识一块内存空间。有 fd 时也可以不直接拿物理地址。</td></tr>
+            <tr><td><code>offset</code></td><td>这块张量在所属内存里的起点偏移。</td></tr>
+            <tr><td><code>size</code></td><td>缓冲有多大。输入要装得下整张 letterbox 之后的图，输出要装得下 5 × 3549 个数。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>同一个缓冲，CPU 用 <code>virt_addr</code>，NPU 用 <code>phys_addr</code> 或 <code>fd</code>。两边看的是同一批字节。手册写了选择哪套接口的条件：手里只有虚拟地址时，用通用 API；已经有物理地址或 fd 时，通用 API 和零拷贝 API 都可以用。</p>
+      <p>零拷贝的准备顺序是：<code>rknn_create_mem</code> 由运行时分配，或者用 <code>rknn_create_mem_from_phys</code>、<code>rknn_create_mem_from_fd</code> 把外面已经有的内存登记进来；再 <code>rknn_set_io_mem</code> 把它绑定到某个输入或输出；推理之后，CPU 从输出的 <code>virt_addr</code> 把 <code>[1, 5, 3549]</code> 读出来，做阈值和 NMS。用完 <code>rknn_destroy_mem</code>。外部内存只能走零拷贝这条，不能假装通用接口也会直接吃你的物理地址。</p>
+      <div class="callout note"><span class="label">地址不是一个可以抄的常数</span>
+        <p>每次 <code>rknn_init</code> 或 <code>rknn_create_mem</code>，分配器都可以给一块新的位置。本页不写示例用的十六进制地址。要看真实值，在板上打印 <code>virt_addr</code>，或按 SDK 查询内存。NPU 寄存器基址同样去 TRM 里查，不要从 3TOPS 或文件大小推。</p>
+      </div>
+      <p>把一帧的地址说完整，就是：Python 或 C 程序把 letterbox 之后的像素写到输入张量的 <code>virt_addr</code>；NPU 按算子图读取它，中间结果放在内部张量里，权重从权重区读；算完把 3549 组候选写到输出张量；CPU 再从输出的 <code>virt_addr</code> 把这些数拿去筛选。画在网页上的矩形，是筛选之后另画的，不占用模型文件里的权重空间。</p>
+
+      <h2 id="next">接着看</h2>
+      <div class="cards two" style="max-width:none;">
+        <a class="card" href="deploy.html">
+          <div class="icon">署</div>
+          <h3>端侧部署路径</h3>
+          <p>从 ONNX 到板上网页的步骤，路径和不要覆盖的系统模型。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+        <a class="card" href="../../models/index.html">
+          <div class="icon">模</div>
+          <h3>AI模型总览</h3>
+          <p>训练、三种文件、量化和这一页怎么串。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+        <a class="card" href="../../embedded/apps/yolo.html">
+          <div class="icon">检</div>
+          <h3>YOLO 相关</h3>
+          <p>检测器本身：输入 416，输出是候选，离开判定在模型外面。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+        <a class="card" href="../../topics/op-optimize.html">
+          <div class="icon">优</div>
+          <h3>量化与链路优化</h3>
+          <p>什么时候才值得打开 INT8，以及先量哪一段耗时。</p>
+          <div class="meta">阅读 →</div>
+        </a>
+      </div>
+      <div class="footer-nav">
+        <a href="index.html"><span class="dir">上一页</span>荣品 RV1126B 概览</a>
+        <a href="deploy.html"><span class="dir">下一页</span>端侧部署路径</a>
+      </div>
+      <p class="site-foot">嵌吧！兄弟 · 数字来自 RV1126B 简表、RKNN SDK 用户指南 V2.3.2 和本站交付记录 · 寄存器与频率请按 TRM / SDK 核对</p>
+    </main>
+  </div>
+</body>
+</html>

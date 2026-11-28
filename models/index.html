@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>AI模型 · 嵌吧！兄弟</title>
-  <link rel="stylesheet" href="../assets/site.css?v=20261112h" />
+  <link rel="stylesheet" href="../assets/site.css?v=20261128a" />
 </head>
 <body>
   <header class="topnav">
@@ -23,8 +23,10 @@
       <h4>AI模型</h4>
       <nav>
         <a href="index.html" class="active">总览</a>
+        <a href="../platforms/rv1126/npu.html">NPU 与 RKNN</a>
         <a href="../topics/training.html">模型训练</a>
         <a href="../topics/op-optimize.html">算子 / 模型优化</a>
+        <a href="../embedded/apps/yolo.html">YOLO 相关</a>
         <a href="../projects/person-leave/trainer/models.html">三种模型文件</a>
         <a href="../projects/person-leave/trainer/train-params.html">训练参数</a>
         <a href="../projects/person-leave/trainer/train-debug.html">优化与排错</a>
@@ -34,7 +36,6 @@
         <a href="../embedded/index.html">嵌入式知识</a>
         <a href="../projects/index.html">项目</a>
         <a href="../mechanics/index.html">机械</a>
-        <a href="../models/index.html">AI模型</a>
         <a href="../index.html">嵌吧！兄弟首页</a>
       </nav>
     </aside>
@@ -42,25 +43,44 @@
       <div class="page-head">
         <span class="badge">AI Models</span>
         <h1>AI模型</h1>
-        <p>训练、导出、转换和端侧优化。原来专题里的训练与优化页都还在，从这里进去。</p>
+        <p>从训练权重到荣品 RV1126B 上的一次推理。例子只有一个：人物离开检测里的 YOLOv8n，单类 person，输入边长 416。</p>
       </div>
+
+      <div class="learn-box">
+        <div class="learn-title">三个文件，一次推理</div>
+        <p><code>best.pt</code> 是电脑上的权重，可以继续训练。<code>best.onnx</code> 是交换用的算子图。<code>.rknn</code> 是给 RKNPU2 编好的权重和算子图。框和分数是推理时的输出张量 <code>[1, 5, 3549]</code>，「人离开了」是后面的状态机。这块板的转换工具是 RKNN Toolkit2 v2.3.2，目标平台 <code>rv1126b</code>。</p>
+      </div>
+
+      <h2>先看哪一页</h2>
       <div class="cards two" style="max-width:none;">
+        <a class="card" href="../platforms/rv1126/npu.html">
+          <div class="icon">芯</div>
+          <h3>NPU 与 RKNN</h3>
+          <p>RKNPU2、软件栈、精度和量化、.rknn 里有什么、转换、板上推理、张量地址。</p>
+          <div class="meta">从这里读 →</div>
+        </a>
+        <a class="card" href="../embedded/apps/yolo.html">
+          <div class="icon">检</div>
+          <h3>YOLO 相关</h3>
+          <p>检测器怎么把一张图变成 3549 个候选，框为什么不在模型文件里。</p>
+          <div class="meta">阅读 →</div>
+        </a>
         <a class="card" href="../topics/training.html">
           <div class="icon">训</div>
           <h3>模型训练</h3>
-          <p>数据、标注、导出 ONNX，以及端侧转换前的检查。</p>
+          <p>数据、标注、导出 ONNX，以及转到 rv1126b 之前要检查的事。</p>
           <div class="meta">阅读 →</div>
         </a>
         <a class="card" href="../topics/op-optimize.html">
           <div class="icon">优</div>
           <h3>算子 / 模型优化</h3>
-          <p>量化、预编译、链路级提速，以及可验收的帧率与误报。</p>
+          <p>先对齐同一张图的分数，再考虑 INT8。当前交付是非量化实验版。</p>
           <div class="meta">阅读 →</div>
         </a>
         <a class="card" href="../projects/person-leave/trainer/models.html">
           <div class="icon">件</div>
           <h3>三种模型文件</h3>
-          <p>把 best.pt / best.onnx / *.rknn 摊开看：体积、用途和模型信息。</p>
+          <p>best.pt 6.2 MB、best.onnx 12.1 MB、非量化 rknn 7.2 MB，以及模型信息原文。</p>
           <div class="meta">阅读 →</div>
         </a>
         <a class="card" href="../projects/person-leave/trainer/train-params.html">
@@ -75,7 +95,27 @@
           <p>先对齐预处理，再谈数据和量化。</p>
           <div class="meta">阅读 →</div>
         </a>
+        <a class="card" href="../platforms/rv1126/deploy.html">
+          <div class="icon">署</div>
+          <h3>端侧部署路径</h3>
+          <p>推到板上的目录、输入约定，以及不要覆盖的系统模型。</p>
+          <div class="meta">阅读 →</div>
+        </a>
       </div>
+
+      <h2>文件各自留下什么</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>阶段</th><th>文件</th><th>留下的东西</th></tr></thead>
+          <tbody>
+            <tr><td>训练</td><td><code>best.pt</code></td><td>约 313 万参数。要继续学，回到这里。</td></tr>
+            <tr><td>交换</td><td><code>best.onnx</code></td><td>opset 12，262 个节点、17 种算子。Netron 能打开这张图。</td></tr>
+            <tr><td>上板</td><td><code>…rv1126b_fp.rknn</code></td><td>按 rv1126b 编译的权重和算子图。本包是 <code>do_quantization=False</code>。</td></tr>
+            <tr><td>一帧的结果</td><td>输出张量</td><td><code>[1, 5, 3549]</code>，xywh 加 person 分数。NMS 和离开判定在这之后。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>旧款 RV1126 的 RKNN Toolkit1 和 <code>rknpu1</code> 不用于这块板。两代的对照写在 <a href="../platforms/rv1126/npu.html#generation">NPU 页</a>。</p>
 
       <p class="site-foot">嵌吧！兄弟 · 嵌入式知识 · 项目 · 机械 · AI 模型 · 命令请按 BSP/SDK 核对</p>
     </main>

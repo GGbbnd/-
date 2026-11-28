@@ -30,7 +30,8 @@
       </nav>
       <h4>关联</h4>
       <nav>
-        <a href="../platforms/rv1126/index.html">平台 · RV1126</a>
+        <a href="../platforms/rv1126/index.html">平台 · 荣品 RV1126B</a>
+        <a href="../platforms/rv1126/npu.html">NPU 与 RKNN</a>
         <a href="../projects/person-leave/index.html">项目 · 人物离开</a>
         <a href="../index.html">知识库首页</a>
       </nav>
@@ -48,7 +49,7 @@
         <li><strong>前处理（Preprocess）</strong>
           resize、letterbox、归一化、色空（BGR/RGB/NV12）、ROI。瑞芯微板卡上优先走 <strong>RGA</strong>，少占 CPU。</li>
         <li><strong>推理（Inference）</strong>
-          NPU 跑端侧模型：人体检测（必选），可选 ReID / 关键点。RV1126 / RV1109 使用 <strong>RKNN Toolkit1 + rknpu1</strong>（不是 Toolkit2）。</li>
+          NPU 跑端侧模型。荣品 RV1126B 上的人体检测用 <strong>RKNPU2 + RKNN Toolkit2 v2.3.2</strong>，文件是 <code>.rknn</code>，输出是候选张量。没有字母 B 的 RV1126 和 RV1109 才是上一代 Toolkit。原理在 <a href="../platforms/rv1126/npu.html">NPU 与 RKNN</a>。</li>
         <li><strong>后处理（Postprocess）</strong>
           NMS、框坐标还原、置信度过滤、多目标跟踪、区域进出判定。这里往往比「再堆一个大模型」更划算。</li>
         <li><strong>业务逻辑 / 告警（Business）</strong>
@@ -78,7 +79,7 @@
       <p class="muted">为每人分配 track_id，看该 ID 是否离开区域或从画面消失。更精细，算力与 ID 切换问题也更大。</p>
       <div class="callout note">
         <span class="label">注意</span>
-        <p>未量化 YOLO + DeepSORT 在 RV1126 上可能约 1s/帧；量化与预编译后通常才有实时可能。请以板实测为准。</p>
+        <p>人物离开这条链路的检测模型是非量化实验版，NMS 在 CPU，离开判定在状态机。帧时间以荣品 RV1126B 上的实测为准。简表的 3TOPS 没有标明数据类型，不能拿来换算这一帧要多少毫秒。</p>
       </div>
       <div class="footer-nav">
         <a href="index.html"><span class="dir">上级</span>专题总览</a>
